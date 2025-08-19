@@ -27,7 +27,7 @@ function ProductsContent() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const_updateUrlParams = (key: string, value: string | null) => {
+  const _updateUrlParams = (key: string, value: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value) {
       params.set(key, value);
