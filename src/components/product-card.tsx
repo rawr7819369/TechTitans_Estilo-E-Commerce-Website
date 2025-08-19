@@ -3,11 +3,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, ShoppingCart } from 'lucide-react';
-import type { Product } from '@/lib/types';
+import type { Product, CartItem } from '@/lib/types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { StarRating } from './star-rating';
 import { cn } from '@/lib/utils';
+import { useCart } from '@/hooks/use-cart';
+import { useToast } from '@/hooks/use-toast';
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +17,29 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, className }: ProductCardProps) {
+  const { addToCart } = useCart();
+  const { toast } = useToast();
+
+  const handleAddToCart = () => {
+    // For product card, we add a default size and color
+    const item: CartItem = {
+      productId: product.id,
+      title: product.title,
+      price: product.price,
+      quantity: 1,
+      color: product.colors[0],
+      size: product.sizes[0],
+      image: product.images[0]
+    };
+
+    addToCart(item);
+    toast({
+      title: "Added to cart!",
+      description: `${product.title} has been added to your cart.`,
+    });
+  };
+
+
   return (
     <Card className={cn("overflow-hidden rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 group", className)}>
       <CardContent className="p-0">
@@ -46,7 +71,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           </div>
           <div className="flex items-center justify-between mt-4">
             <p className="text-xl font-bold text-foreground">${product.price.toFixed(2)}</p>
-            <Button size="icon" variant="outline" className="rounded-full">
+            <Button size="icon" variant="outline" className="rounded-full" onClick={handleAddToCart}>
               <ShoppingCart className="h-5 w-5" />
             </Button>
           </div>

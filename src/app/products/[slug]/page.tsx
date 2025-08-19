@@ -1,5 +1,8 @@
+'use client';
+
 import Image from 'next/image';
-import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { notFound, useRouter } from 'next/navigation';
 import { products, reviews as allReviews } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -16,8 +19,20 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { useState } from 'react';
+import { useCart } from '@/hooks/use-cart';
+import { useToast } from '@/hooks/use-toast';
+import type { CartItem } from '@/lib/types';
 
 export default function ProductPage({ params }: { params: { slug: string } }) {
+  const router = useRouter();
+  const { addToCart } = useCart();
+  const { toast } = useToast();
+
+  const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+
   const product = products.find((p) => p.slug === params.slug);
 
   if (!product) {
@@ -25,6 +40,33 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
   }
 
   const productReviews = allReviews.filter((r) => r.productId === product.id);
+
+  const handleAddToCart = () => {
+    if (!selectedColor) {
+      toast({ title: "Please select a color.", variant: 'destructive' });
+      return;
+    }
+    if (!selectedSize) {
+      toast({ title: "Please select a size.", variant: 'destructive' });
+      return;
+    }
+
+    const item: CartItem = {
+      productId: product.id,
+      title: product.title,
+      price: product.price,
+      quantity,
+      color: selectedColor,
+      size: selectedSize,
+      image: product.images[0]
+    };
+
+    addToCart(item);
+    toast({
+      title: "Added to cart!",
+      description: `${product.title} (${selectedSize}, ${selectedColor}) has been added to your cart.`,
+    });
+  };
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -70,7 +112,10 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
 
           <div className="mt-6">
             <p className="font-semibold text-foreground">Color</p>
-            <RadioGroup defaultValue={product.colors[0]} className="mt-2 flex gap-2">
+            <RadioGroup 
+              onValueChange={setSelectedColor}
+              className="mt-2 flex gap-2"
+            >
               {product.colors.map((color) => (
                 <Label key={color} htmlFor={`color-${color}`} className="relative cursor-pointer">
                   <RadioGroupItem value={color} id={`color-${color}`} className="sr-only" />
@@ -85,7 +130,10 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
 
           <div className="mt-6">
             <p className="font-semibold text-foreground">Size</p>
-            <RadioGroup defaultValue={product.sizes[0]} className="mt-2 flex gap-2">
+            <RadioGroup
+              onValueChange={setSelectedSize}
+              className="mt-2 flex gap-2"
+            >
               {product.sizes.map((size) => (
                 <Label key={size} htmlFor={`size-${size}`} className="cursor-pointer rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground">
                   <RadioGroupItem value={size} id={`size-${size}`} className="sr-only" />
@@ -97,11 +145,11 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
 
           <div className="mt-8 flex items-center gap-4">
             <div className="flex items-center rounded-md border">
-              <Button variant="ghost" size="icon"><Minus className="h-4 w-4" /></Button>
-              <span className="w-12 text-center">1</span>
-              <Button variant="ghost" size="icon"><Plus className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => setQuantity(q => Math.max(1, q-1))}><Minus className="h-4 w-4" /></Button>
+              <span className="w-12 text-center">{quantity}</span>
+              <Button variant="ghost" size="icon" onClick={() => setQuantity(q => q+1)}><Plus className="h-4 w-4" /></Button>
             </div>
-            <Button size="lg" className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button size="lg" className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleAddToCart}>
               <ShoppingCart className="mr-2 h-5 w-5" /> Add to Cart
             </Button>
             <Button size="lg" variant="outline" className="px-4">

@@ -45,3 +45,20 @@ export type CartItem = {
   color: string;
   image: string;
 };
+
+export type Order = {
+    id: string;
+    userId: string;
+    createdAt: string;
+    status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+    items: CartItem[];
+    total: number;
+    shippingAddress: {
+        name: string;
+        address: string;
+        city: string;
+        state: string;
+        zip: string;
+        country: string;
+    };
+}

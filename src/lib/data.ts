@@ -1,4 +1,4 @@
-import type { Product, Review } from './types';
+import type { Product, Review, Order } from './types';
 
 export const products: Product[] = [
   {
@@ -112,4 +112,68 @@ export const reviews: Review[] = [
     text: "The beading on my dress started to come off after just one wear. For the price, I expected much better quality control. It's a shame because the design is lovely, but the execution is poor.",
     createdAt: '2023-12-05T15:20:00Z',
   },
+];
+
+export const orders: Order[] = [
+    {
+        id: 'ord_1',
+        userId: '1',
+        createdAt: '2024-05-20T10:30:00Z',
+        status: 'Delivered',
+        total: 225.00,
+        items: [
+             {
+                productId: 'prod_2',
+                title: 'Modern Filipiniana Dress',
+                price: 180.0,
+                quantity: 1,
+                color: 'Gold',
+                size: 'M',
+                image: 'https://placehold.co/800x1000'
+            },
+            {
+                productId: 'prod_3',
+                title: 'Kids "Munting HARI" Shirt',
+                price: 45.0,
+                quantity: 1,
+                color: 'Royal Blue',
+                size: '4T',
+                image: 'https://placehold.co/800x1000'
+            }
+        ],
+        shippingAddress: {
+            name: 'Juan dela Cruz',
+            address: '123 Rizal St, Brgy. Uno',
+            city: 'Manila',
+            state: 'Metro Manila',
+            zip: '1000',
+            country: 'Philippines'
+        }
+    },
+    {
+        id: 'ord_2',
+        userId: '1',
+        createdAt: '2024-06-15T14:00:00Z',
+        status: 'Shipped',
+        total: 120.00,
+        items: [
+            {
+                productId: 'prod_1',
+                title: 'Linen Barong Tagalog',
+                price: 120.0,
+                quantity: 1,
+                color: 'Cream',
+                size: 'L',
+                image: 'https://placehold.co/800x1000'
+            }
+        ],
+        shippingAddress: {
+            name: 'Juan dela Cruz',
+            address: '123 Rizal St, Brgy. Uno',
+            city: 'Manila',
+            state: 'Metro Manila',
+            zip: '1000',
+            country: 'Philippines'
+        }
+    }
 ];

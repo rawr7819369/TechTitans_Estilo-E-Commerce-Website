@@ -21,6 +21,7 @@ import {
 import { getCurrentUser, signOut } from '@/lib/auth';
 import { useEffect, useState } from 'react';
 import type { User as UserType } from '@/lib/types';
+import { useCart } from '@/hooks/use-cart';
 
 
 const navLinks = [
@@ -66,8 +67,11 @@ function UserNav({ user }: { user: UserType }) {
 
 export function Header() {
   const [user, setUser] = useState<UserType | null>(null);
+  const { cart } = useCart();
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    setIsClient(true);
     async function fetchUser() {
         const currentUser = await getCurrentUser();
         setUser(currentUser);
@@ -117,8 +121,13 @@ export function Header() {
           </Button>
 
           <Link href="/cart">
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" className="relative">
               <ShoppingCart className="h-5 w-5" />
+               {isClient && cart.length > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {cart.length}
+                </span>
+              )}
               <span className="sr-only">Cart</span>
             </Button>
           </Link>
