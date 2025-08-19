@@ -1,6 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import {
@@ -10,6 +18,10 @@ import {
   ShoppingCart,
   User,
 } from 'lucide-react';
+import { getCurrentUser, signOut } from '@/lib/auth';
+import { useEffect, useState } from 'react';
+import type { User as UserType } from '@/lib/types';
+
 
 const navLinks = [
   { name: "Women", href: "/products?category=Women" },
@@ -19,7 +31,51 @@ const navLinks = [
   { name: "Contact", href: "/contact" },
 ];
 
+function UserNav({ user }: { user: UserType }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+           <User className="h-5 w-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56" align="end" forceMount>
+        <DropdownMenuLabel className="font-normal">
+          <div className="flex flex-col space-y-1">
+            <p className="text-sm font-medium leading-none">{user.name}</p>
+            <p className="text-xs leading-none text-muted-foreground">
+              {user.email}
+            </p>
+          </div>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">Account</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+            <Link href="/orders">My Orders</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => signOut()}>
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function Header() {
+  const [user, setUser] = useState<UserType | null>(null);
+
+  useEffect(() => {
+    async function fetchUser() {
+        const currentUser = await getCurrentUser();
+        setUser(currentUser);
+    }
+    fetchUser();
+  }, []);
+
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto flex h-16 max-w-screen-2xl items-center justify-between px-4">
@@ -46,14 +102,20 @@ export function Header() {
             <Search className="h-5 w-5" />
             <span className="sr-only">Search</span>
           </Button>
-          <Button variant="ghost" size="icon">
-            <User className="h-5 w-5" />
-            <span className="sr-only">Profile</span>
-          </Button>
+
+          {user ? (
+            <UserNav user={user} />
+          ) : (
+            <Button asChild variant="ghost" size="sm">
+                <Link href="/login">Login</Link>
+            </Button>
+          )}
+
           <Button variant="ghost" size="icon">
             <Heart className="h-5 w-5" />
             <span className="sr-only">Wishlist</span>
           </Button>
+
           <Link href="/cart">
             <Button variant="ghost" size="icon">
               <ShoppingCart className="h-5 w-5" />

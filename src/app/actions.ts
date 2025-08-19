@@ -2,6 +2,54 @@
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
 import type { Review } from '@/lib/types';
+import { signIn, signUp } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+
+export interface AuthState {
+  message: string | null;
+  success: boolean;
+}
+
+export async function loginAction(
+  prevState: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const email = formData.get('email') as string;
+  const password = formData.get('password') as string;
+
+  if (!email || !password) {
+    return { message: 'Email and password are required.', success: false };
+  }
+
+  const result = await signIn(email, password);
+
+  if (result.success) {
+    redirect('/');
+  }
+
+  return { message: result.error || 'Login failed.', success: false };
+}
+
+export async function signupAction(
+  prevState: AuthState,
+  formData: FormData
+): Promise<AuthState> {
+  const name = formData.get('name') as string;
+  const email = formData.get('email') as string;
+  const password = formData.get('password') as string;
+
+  if (!name || !email || !password) {
+    return { message: 'All fields are required.', success: false };
+  }
+
+  const result = await signUp(name, email, password);
+
+  if (result.success) {
+    redirect('/login');
+  }
+
+  return { message: result.error || 'Sign up failed.', success: false };
+}
 
 export interface ReviewFormState {
   message: string | null;

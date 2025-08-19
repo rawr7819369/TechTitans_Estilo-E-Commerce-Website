@@ -7,16 +7,16 @@
 - [x] Clear navigation to product categories, search, login, cart.
 
 ### 2. User Management
-- [ ] Registration/Login: Secure sign-up and authentication for customer accounts.
-- [ ] User Profile: View/edit personal information, shipping addresses, billing details.
+- [x] Registration/Login: Secure sign-up and authentication for customer accounts.
+- [x] User Profile: View/edit personal information, shipping addresses, billing details.
 - [x] Wishlist/Favorites: Ability to save products for later viewing or purchase (UI exists).
 - [ ] Notifications: Alerts for order status, promotions, etc.
 
 ### 3. Product Catalog & Search
 - [x] Product Listing Page: Displays all available products.
-- [x] Search Functionality: (UI exists, no backend logic).
+- [ ] Search Functionality: (UI exists, no backend logic).
 - [ ] Filtering Options: Filter products by categories, price range, attributes (e.g., size, color).
-- [x] Sorting Options: Sort products by price, name, popularity, newness (UI exists, no backend logic).
+- [ ] Sorting Options: Sort products by price, name, popularity, newness (UI exists, no backend logic).
 - **Product Details Page:**
     - [x] Comprehensive product information, multiple images/videos.
     - [x] Detailed description, specifications, and pricing.

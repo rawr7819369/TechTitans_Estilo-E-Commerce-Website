@@ -1,5 +1,11 @@
 import type { AnalyzeReviewSentimentOutput } from "@/ai/flows/review-sentiment-analysis";
 
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
 export interface Product {
   id: string;
   title: string;
