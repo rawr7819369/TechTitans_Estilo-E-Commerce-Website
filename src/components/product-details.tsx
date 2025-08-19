@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -33,8 +34,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const { toast } = useToast();
 
   const [quantity, setQuantity] = useState(1);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(product.colors[0] || null);
+  const [selectedSize, setSelectedSize] = useState<string | null>(product.sizes[0] || null);
 
   const isInWishlist = wishlist.some((item) => item.id === product.id);
 
@@ -126,6 +127,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           <p className="font-semibold text-foreground">Color</p>
           <RadioGroup 
             onValueChange={setSelectedColor}
+            defaultValue={selectedColor ?? undefined}
             className="mt-2 flex gap-2"
           >
             {product.colors.map((color) => (
@@ -144,6 +146,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           <p className="font-semibold text-foreground">Size</p>
           <RadioGroup
             onValueChange={setSelectedSize}
+            defaultValue={selectedSize ?? undefined}
             className="mt-2 flex gap-2"
           >
             {product.sizes.map((size) => (
@@ -194,3 +197,5 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     </div>
   );
 }
+
+    
