@@ -26,15 +26,17 @@
 - [x] Add to Cart Functionality: Adds selected product to the shopping cart.
 - [x] View Cart Page: Displays all items in the cart, allows quantity adjustment, removal of items, and shows subtotal.
 - [x] Checkout Process: Step-by-step flow (e.g., Shipping Information, Payment Information, Order Review).
-- [ ] Payment Integration: Secure processing (simulated or sandbox integration with a payment gateway like Stripe, PayPal).
+- [x] Payment Integration: Secure processing (simulated integration with Credit Card and COD).
 
 ### 5. Order History & Tracking
 - [x] Customers can view a list of their past orders.
 - [x] Ability to view details of each order, including items purchased, total cost, and current status.
-- [ ] Order tracking.
+- [x] Order tracking (simulated).
 
 ### 6. Customer Support/Contact
-- [x] Ways for customers to contact support (e.g., contact form, or LiveChat).
+- [x] Ways for customers to contact support (e.g., contact form).
 
 ### 7. Review & Rating System
 - [x] Customers can submit reviews and ratings for purchased products.
+
+    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm, FormProvider } from 'react-hook-form';
@@ -15,6 +16,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription
 } from '@/components/ui/card';
 import {
   Accordion,
@@ -22,7 +24,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { CreditCard, Lock } from 'lucide-react';
+import { CreditCard, Lock, Truck, DollarSign } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useState } from 'react';
 
 const shippingSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -34,20 +38,47 @@ const shippingSchema = z.object({
 });
 
 const paymentSchema = z.object({
-  cardNumber: z.string().regex(/^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2})[0-9]{12}|(?:2131|1800|35\d{3})\d{11})$/, "Invalid card number"),
-  expiryDate: z.string().regex(/^(0[1-9]|1[0-2])\/?([0-9]{4}|[0-9]{2})$/, "Invalid expiry date (MM/YY)"),
-  cvc: z.string().min(3).max(4, "Invalid CVC"),
-  nameOnCard: z.string().min(2, "Name on card is required"),
-});
+  paymentMethod: z.enum(['card', 'cod']),
+  cardNumber: z.string().optional(),
+  expiryDate: z.string().optional(),
+  cvc: z.string().optional(),
+  nameOnCard: z.string().optional(),
+}).refine(data => {
+    if (data.paymentMethod === 'card') {
+        return !!data.cardNumber && /^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2})[0-9]{12}|(?:2131|1800|35\d{3})\d{11})$/.test(data.cardNumber);
+    }
+    return true;
+}, { message: "Invalid card number", path: ["cardNumber"] })
+.refine(data => {
+    if (data.paymentMethod === 'card') {
+        return !!data.expiryDate && /^(0[1-9]|1[0-2])\/?([0-9]{4}|[0-9]{2})$/.test(data.expiryDate);
+    }
+    return true;
+}, { message: "Invalid expiry date (MM/YY)", path: ["expiryDate"] })
+.refine(data => {
+    if (data.paymentMethod === 'card') {
+        return !!data.cvc && /^\d{3,4}$/.test(data.cvc);
+    }
+    return true;
+}, { message: "Invalid CVC", path: ["cvc"] })
+.refine(data => {
+    if (data.paymentMethod === 'card') {
+        return !!data.nameOnCard && data.nameOnCard.length >= 2;
+    }
+    return true;
+}, { message: "Name on card is required", path: ["nameOnCard"] });
+
 
 const checkoutSchema = shippingSchema.merge(paymentSchema);
 
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
-  const methods = useForm({
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const methods = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-        country: 'USA'
+        country: 'USA',
+        paymentMethod: 'card',
     }
   });
 
@@ -55,10 +86,13 @@ export default function CheckoutPage() {
     console.log('Order submitted:', data);
     // In a real app, you would send this to a backend to process the payment
     // and create the order in the database.
-    alert('Order placed successfully! (This is a simulation)');
+    const orderId = `ORD-${Date.now()}`;
+    // Store order details to show on confirmation page
+    sessionStorage.setItem('lastOrder', JSON.stringify({ orderId, total: cartTotal, items: cart }));
+
     clearCart();
     // Redirect to an order confirmation page
-    window.location.href = '/orders';
+    window.location.href = `/orders/confirmation`;
   };
   
   if (cart.length === 0) {
@@ -80,7 +114,6 @@ export default function CheckoutPage() {
           <h1 className="text-3xl font-headline font-bold text-foreground mb-8 text-center">Checkout</h1>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             
-            {/* Left Side: Form */}
             <div className="space-y-8">
               <Card>
                 <CardHeader>
@@ -122,39 +155,70 @@ export default function CheckoutPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Payment Details</CardTitle>
+                  <CardTitle>Payment Method</CardTitle>
+                  <CardDescription>Choose how you would like to pay.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="cardNumber">Card Number</Label>
-                    <div className="relative">
-                      <Input id="cardNumber" placeholder="xxxx xxxx xxxx xxxx" {...methods.register('cardNumber')} />
-                      <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
-                    </div>
-                     {methods.formState.errors.cardNumber && <p className="text-destructive text-sm mt-1">{methods.formState.errors.cardNumber.message}</p>}
-                  </div>
-                   <div className="grid grid-cols-2 gap-4">
+                <CardContent>
+                  <RadioGroup
+                    {...methods.register('paymentMethod')}
+                    defaultValue="card"
+                    onValueChange={(value: 'card' | 'cod') => {
+                      methods.setValue('paymentMethod', value)
+                      setPaymentMethod(value);
+                    }}
+                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                  >
+                    <Label htmlFor="payment-card" className="border rounded-lg p-4 flex flex-col items-start gap-2 cursor-pointer has-[:checked]:border-primary">
+                      <RadioGroupItem value="card" id="payment-card" />
+                      <div className="flex items-center gap-2 font-semibold">
+                          <CreditCard className="h-5 w-5" />
+                          Credit Card (Simulated)
+                      </div>
+                      <p className="text-sm text-muted-foreground">Pay with Visa, Mastercard, etc. (test mode)</p>
+                    </Label>
+                     <Label htmlFor="payment-cod" className="border rounded-lg p-4 flex flex-col items-start gap-2 cursor-pointer has-[:checked]:border-primary">
+                      <RadioGroupItem value="cod" id="payment-cod" />
+                       <div className="flex items-center gap-2 font-semibold">
+                          <DollarSign className="h-5 w-5" />
+                          Cash on Delivery
+                      </div>
+                      <p className="text-sm text-muted-foreground">Pay with cash when your order arrives.</p>
+                    </Label>
+                  </RadioGroup>
+
+                  {paymentMethod === 'card' && (
+                  <div className="mt-6 space-y-4">
                     <div>
-                      <Label htmlFor="expiryDate">Expiry Date</Label>
-                      <Input id="expiryDate" placeholder="MM/YY" {...methods.register('expiryDate')} />
-                       {methods.formState.errors.expiryDate && <p className="text-destructive text-sm mt-1">{methods.formState.errors.expiryDate.message}</p>}
+                      <Label htmlFor="cardNumber">Card Number</Label>
+                      <div className="relative">
+                        <Input id="cardNumber" placeholder="xxxx xxxx xxxx xxxx" {...methods.register('cardNumber')} />
+                        <CreditCard className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+                      </div>
+                      {methods.formState.errors.cardNumber && <p className="text-destructive text-sm mt-1">{methods.formState.errors.cardNumber.message}</p>}
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="expiryDate">Expiry Date</Label>
+                        <Input id="expiryDate" placeholder="MM/YY" {...methods.register('expiryDate')} />
+                        {methods.formState.errors.expiryDate && <p className="text-destructive text-sm mt-1">{methods.formState.errors.expiryDate.message}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="cvc">CVC</Label>
+                        <Input id="cvc" placeholder="123" {...methods.register('cvc')} />
+                        {methods.formState.errors.cvc && <p className="text-destructive text-sm mt-1">{methods.formState.errors.cvc.message}</p>}
+                      </div>
                     </div>
                     <div>
-                      <Label htmlFor="cvc">CVC</Label>
-                      <Input id="cvc" placeholder="123" {...methods.register('cvc')} />
-                       {methods.formState.errors.cvc && <p className="text-destructive text-sm mt-1">{methods.formState.errors.cvc.message}</p>}
+                      <Label htmlFor="nameOnCard">Name on Card</Label>
+                      <Input id="nameOnCard" {...methods.register('nameOnCard')} />
+                      {methods.formState.errors.nameOnCard && <p className="text-destructive text-sm mt-1">{methods.formState.errors.nameOnCard.message}</p>}
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="nameOnCard">Name on Card</Label>
-                    <Input id="nameOnCard" {...methods.register('nameOnCard')} />
-                     {methods.formState.errors.nameOnCard && <p className="text-destructive text-sm mt-1">{methods.formState.errors.nameOnCard.message}</p>}
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
 
-            {/* Right Side: Order Summary */}
             <div className="space-y-8">
                <Card className="sticky top-24">
                 <CardHeader>
@@ -203,10 +267,11 @@ export default function CheckoutPage() {
 
                     <Button type="submit" size="lg" className="w-full mt-6">
                         <Lock className="mr-2 h-5 w-5" />
-                        Pay ${cartTotal.toFixed(2)}
+                        Place Order
                     </Button>
                     <p className="text-xs text-muted-foreground mt-2 text-center">
-                        Secure payment powered by a simulation.
+                        <Truck className="inline h-4 w-4 mr-1" />
+                        Secure and Trackable Shipping
                     </p>
                 </CardContent>
               </Card>
@@ -217,3 +282,5 @@ export default function CheckoutPage() {
     </FormProvider>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/accordion';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Package } from 'lucide-react';
+import { FileText, Package, Truck } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function OrdersPage() {
@@ -141,7 +142,14 @@ export default function OrdersPage() {
                     <FileText className="mr-2 h-4 w-4" />
                     View Invoice
                 </Button>
-                 {order.status === 'Shipped' && <Button>Track Package</Button>}
+                 {order.status === 'Shipped' && (
+                  <Button asChild>
+                    <Link href={`/orders/${order.id.split('_')[1]}/track`}>
+                      <Truck className="mr-2 h-4 w-4" />
+                      Track Package
+                    </Link>
+                  </Button>
+                 )}
               </CardFooter>
             </Card>
           ))}
@@ -150,3 +158,5 @@ export default function OrdersPage() {
     </div>
   );
 }
+
+    
