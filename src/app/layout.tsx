@@ -5,6 +5,7 @@ import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/hooks/use-cart';
+import { WishlistProvider } from '@/hooks/use-wishlist';
 
 export const metadata: Metadata = {
   title: 'ESTILO | Modern Filipino Clothing',
@@ -32,14 +33,16 @@ export default function RootLayout({
           'font-body bg-background text-foreground antialiased'
         )}
       >
-        <CartProvider>
-            <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-grow">{children}</main>
-            <Footer />
-            </div>
-            <Toaster />
-        </CartProvider>
+        <WishlistProvider>
+            <CartProvider>
+                <div className="flex min-h-screen flex-col">
+                <Header />
+                <main className="flex-grow">{children}</main>
+                <Footer />
+                </div>
+                <Toaster />
+            </CartProvider>
+        </WishlistProvider>
       </body>
     </html>
   );

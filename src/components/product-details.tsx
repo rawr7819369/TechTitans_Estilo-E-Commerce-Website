@@ -18,8 +18,10 @@ import { Separator } from '@/components/ui/separator';
 import { StarRating } from '@/components/star-rating';
 import { Heart, Minus, Plus, ShoppingCart, Truck } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
+import { useWishlist } from '@/hooks/use-wishlist';
 import { useToast } from '@/hooks/use-toast';
 import type { Product, CartItem } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 interface ProductDetailsProps {
   product: Product;
@@ -27,11 +29,14 @@ interface ProductDetailsProps {
 
 export function ProductDetails({ product }: ProductDetailsProps) {
   const { addToCart } = useCart();
+  const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { toast } = useToast();
 
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
+
+  const isInWishlist = wishlist.some((item) => item.id === product.id);
 
   const handleAddToCart = () => {
     if (!selectedColor) {
@@ -58,6 +63,22 @@ export function ProductDetails({ product }: ProductDetailsProps) {
       title: 'Added to cart!',
       description: `${product.title} (${selectedSize}, ${selectedColor}) has been added to your cart.`,
     });
+  };
+
+  const handleWishlistToggle = () => {
+    if (isInWishlist) {
+      removeFromWishlist(product.id);
+      toast({
+        title: "Removed from wishlist",
+        description: `${product.title} has been removed from your wishlist.`,
+      });
+    } else {
+      addToWishlist(product);
+      toast({
+        title: "Added to wishlist!",
+        description: `${product.title} has been added to your wishlist.`,
+      });
+    }
   };
 
   return (
@@ -143,8 +164,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           <Button size="lg" className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleAddToCart}>
             <ShoppingCart className="mr-2 h-5 w-5" /> Add to Cart
           </Button>
-          <Button size="lg" variant="outline" className="px-4">
-            <Heart className="h-5 w-5" />
+          <Button size="lg" variant="outline" className="px-4" onClick={handleWishlistToggle}>
+            <Heart className={cn("h-5 w-5", isInWishlist && "fill-red-500 text-red-500")} />
           </Button>
         </div>
         

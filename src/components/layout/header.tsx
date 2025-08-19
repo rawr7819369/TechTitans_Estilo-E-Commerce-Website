@@ -22,6 +22,7 @@ import { getCurrentUser, signOut } from '@/lib/auth';
 import { useEffect, useState } from 'react';
 import type { User as UserType } from '@/lib/types';
 import { useCart } from '@/hooks/use-cart';
+import { useWishlist } from '@/hooks/use-wishlist';
 
 
 const navLinks = [
@@ -56,6 +57,9 @@ function UserNav({ user }: { user: UserType }) {
         <DropdownMenuItem asChild>
             <Link href="/orders">My Orders</Link>
         </DropdownMenuItem>
+         <DropdownMenuItem asChild>
+            <Link href="/wishlist">Wishlist</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => signOut()}>
           Log out
@@ -68,6 +72,7 @@ function UserNav({ user }: { user: UserType }) {
 export function Header() {
   const [user, setUser] = useState<UserType | null>(null);
   const { cart } = useCart();
+  const { wishlist } = useWishlist();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -115,17 +120,24 @@ export function Header() {
             </Button>
           )}
 
-          <Button variant="ghost" size="icon">
-            <Heart className="h-5 w-5" />
-            <span className="sr-only">Wishlist</span>
-          </Button>
+          <Link href="/wishlist">
+            <Button variant="ghost" size="icon" className="relative">
+                <Heart className="h-5 w-5" />
+                 {isClient && wishlist.length > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {wishlist.length}
+                </span>
+              )}
+                <span className="sr-only">Wishlist</span>
+            </Button>
+          </Link>
 
           <Link href="/cart">
             <Button variant="ghost" size="icon" className="relative">
               <ShoppingCart className="h-5 w-5" />
                {isClient && cart.length > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                  {cart.length}
+                  {cart.reduce((count, item) => count + item.quantity, 0)}
                 </span>
               )}
               <span className="sr-only">Cart</span>

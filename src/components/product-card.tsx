@@ -9,6 +9,7 @@ import { Card, CardContent } from './ui/card';
 import { StarRating } from './star-rating';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/hooks/use-cart';
+import { useWishlist } from '@/hooks/use-wishlist';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProductCardProps {
@@ -18,7 +19,10 @@ interface ProductCardProps {
 
 export function ProductCard({ product, className }: ProductCardProps) {
   const { addToCart } = useCart();
+  const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { toast } = useToast();
+
+  const isInWishlist = wishlist.some((item) => item.id === product.id);
 
   const handleAddToCart = () => {
     // For product card, we add a default size and color
@@ -39,6 +43,22 @@ export function ProductCard({ product, className }: ProductCardProps) {
     });
   };
 
+  const handleWishlistToggle = () => {
+    if (isInWishlist) {
+      removeFromWishlist(product.id);
+      toast({
+        title: "Removed from wishlist",
+        description: `${product.title} has been removed from your wishlist.`,
+      });
+    } else {
+      addToWishlist(product);
+      toast({
+        title: "Added to wishlist!",
+        description: `${product.title} has been added to your wishlist.`,
+      });
+    }
+  };
+
 
   return (
     <Card className={cn("overflow-hidden rounded-lg shadow-sm hover:shadow-lg transition-shadow duration-300 group", className)}>
@@ -54,8 +74,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
               className="w-full h-auto object-cover aspect-[4/5] transition-transform duration-300 group-hover:scale-105"
             />
           </Link>
-          <Button variant="ghost" size="icon" className="absolute top-2 right-2 bg-background/50 backdrop-blur-sm rounded-full hover:bg-background/80">
-            <Heart className="h-5 w-5 text-foreground/70" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="absolute top-2 right-2 bg-background/50 backdrop-blur-sm rounded-full hover:bg-background/80"
+            onClick={handleWishlistToggle}
+          >
+            <Heart className={cn("h-5 w-5 text-foreground/70", isInWishlist && "fill-red-500 text-red-500")} />
           </Button>
         </div>
         <div className="p-4">
