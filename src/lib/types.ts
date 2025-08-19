@@ -1,0 +1,41 @@
+import type { AnalyzeReviewSentimentOutput } from "@/ai/flows/review-sentiment-analysis";
+
+export interface Product {
+  id: string;
+  title: string;
+  slug: string;
+  category: 'Women' | 'Men' | 'Kids';
+  images: string[];
+  price: number;
+  sizes: string[];
+  colors: string[];
+  stock: number;
+  description: string;
+  specs: string;
+  createdAt: string;
+  popularity: number;
+  rating: number;
+  reviewCount: number;
+}
+
+export interface Review {
+  id: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  userAvatar: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+  sentiment?: AnalyzeReviewSentimentOutput;
+}
+
+export type CartItem = {
+  productId: string;
+  title: string;
+  price: number;
+  quantity: number;
+  size: string;
+  color: string;
+  image: string;
+};
