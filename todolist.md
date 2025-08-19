@@ -10,7 +10,7 @@
 - [x] Registration/Login: Secure sign-up and authentication for customer accounts.
 - [x] User Profile: View/edit personal information, shipping addresses, billing details.
 - [x] Wishlist/Favorites: Ability to save products for later viewing or purchase.
-- [ ] Notifications: Alerts for order status, promotions, etc.
+- [x] Notifications: Alerts for order status, promotions, etc.
 
 ### 3. Product Catalog & Search
 - [x] Product Listing Page: Displays all available products.
