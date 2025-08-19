@@ -888,5 +888,3 @@ export const orders: Order[] = [
         }
     }
 ];
-
-    
