@@ -1,4 +1,4 @@
-# Firebase Studio
+# TechTitans_Estilo-E-Commerce-Website
 
 This is a NextJS starter in Firebase Studio.
 
