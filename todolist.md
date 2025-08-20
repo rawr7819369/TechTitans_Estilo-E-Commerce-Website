@@ -39,4 +39,64 @@
 ### 7. Review & Rating System
 - [x] Customers can submit reviews and ratings for purchased products.
 
-    
+---
+
+## Admin Dashboard (Back-Office)
+
+### 1. Admin Authentication
+- [ ] Admin Login: Secure access for platform administrators.
+- [ ] Role-Based Access Control (RBAC).
+
+### 2. Product Management
+- [ ] Add Product Functionality: Forms to input product details (name, description, price, categories, images, stock).
+- [ ] Edit Product Functionality: Modify existing product details.
+- [ ] Delete Product Functionality: Remove products from the catalog.
+- [ ] Product Status Management: Active, inactive, out of stock.
+
+### 3. Order Management
+- [ ] View All Orders: List of all customer orders.
+- [ ] Order Details View: Comprehensive view of each order.
+- [ ] Update Order Status: (Pending, Processing, Shipped, Delivered, Cancelled).
+- [ ] Print Invoices/Packing Slips.
+- [ ] Manage Returns/Refunds.
+
+### 4. Inventory Management
+- [ ] Track stock levels for all products.
+- [ ] Low stock alerts.
+
+### 5. User Management
+- [ ] Manage customer accounts (view, edit, suspend).
+- [ ] Manage admin accounts (view, add, edit, delete).
+
+### 6. Sales & Analytics Reports
+- [ ] Access sales data and revenue.
+- [ ] Product performance reports.
+- [ ] Customer insights.
+
+### 7. Content Management System (CMS)
+- [ ] Manage static pages (About Us, Contact, FAQs, Privacy Policy).
+- [ ] Manage promotions, banners, and homepage content.
+
+### 8. Settings & Configuration
+- [ ] Manage platform-wide settings (currency, shipping options, payment options).
+
+### 9. Notification Management
+- [ ] Configure and send automated notifications (e.g., order confirmation emails).
+
+### 10. Audit Trail
+- [ ] Track admin activities (log of changes, security monitoring).
+
+---
+
+## Core Application Architecture
+
+### 1. System Design
+- [ ] Modular design for scalability.
+- [ ] API Communication: Internal APIs for module interaction.
+- [ ] Database Design: Optimized schema for performance and scalability.
+
+### 2. Deployment & Maintenance
+- [ ] Deployment Strategy (staging, production).
+- [ ] Continuous Integration/Continuous Deployment (CI/CD).
+- [ ] Backup & Recovery Plan.
+- [ ] Security Measures (encryption, CSRF protection, XSS prevention).

@@ -146,7 +146,7 @@ export const products: Product[] = [
     title: 'Casual Chino Shorts – Sand Beige',
     slug: 'casual-chino-shorts-sand-beige',
     category: 'Men',
-    images: ['/products/placeholder.png'],
+    images: ['/products/Estilo_Product Images/Mens Apparel/Bottoms/Casual Chino Shorts - Sand Beige.jpg'],
     price: 45.0,
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     colors: ['Sand Beige', 'Khaki'],
