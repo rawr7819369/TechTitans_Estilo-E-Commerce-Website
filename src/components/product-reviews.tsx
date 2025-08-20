@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useRef, useState, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,7 +41,7 @@ export function ProductReviews({ productId, initialReviews }: { productId: strin
 
   const initialState: ReviewFormState = { message: null, success: false };
   const submitReviewWithId = submitReviewAction.bind(null, productId);
-  const [state, formAction] = useFormState(submitReviewWithId, initialState);
+  const [state, formAction] = useActionState(submitReviewWithId, initialState);
   
   useEffect(() => {
     if (state.success && state.newReview) {
