@@ -7,10 +7,10 @@
 - [x] Clear navigation to product categories, search, login, cart.
 
 ### 2. User Management
-- [x] Registration/Login: Secure sign-up and authentication for customer accounts.
-- [x] User Profile: View/edit personal information, shipping addresses, billing details.
+- [x] **Registration/Login**: Secure sign-up and authentication for customer accounts (Firebase Email/Password integrated).
+- [ ] User Profile: View/edit personal information, shipping addresses, billing details.
 - [x] Wishlist/Favorites: Ability to save products for later viewing or purchase.
-- [x] Notifications: Alerts for order status, promotions, etc.
+- [ ] Notifications: Alerts for order status, promotions, etc.
 
 ### 3. Product Catalog & Search
 - [x] Product Listing Page: Displays all available products.
@@ -91,6 +91,7 @@
 ## Core Application Architecture
 
 ### 1. System Design
+- [x] Firebase Project Setup (Initial config created).
 - [ ] Modular design for scalability.
 - [ ] API Communication: Internal APIs for module interaction.
 - [ ] Database Design: Optimized schema for performance and scalability.
