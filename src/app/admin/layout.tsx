@@ -25,6 +25,7 @@ import {
   LogOut,
   ChevronDown,
   ChevronRight,
+  BarChart,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -107,7 +108,7 @@ export default function AdminLayout({
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === "/admin"}
+                isActive={pathname === "/admin" || pathname === "/admin/analytics"}
               >
                 <Link href="/admin">
                   <LayoutDashboard />

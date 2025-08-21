@@ -12,8 +12,8 @@ const firebaseConfig = {
   "storageBucket": "estilo-qm3h8.firebasestorage.app",
   "apiKey": "AIzaSyDaj3o17nQwRN4yKGprNZR8eXiKqYd0JbU",
   "authDomain": "estilo-qm3h8.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "670802181399"
+  "messagingSenderId": "670802181399",
+  "measurementId": ""
 };
 
 // Initialize Firebase

@@ -19,6 +19,7 @@ export const products: Product[] = [
     popularity: 90,
     rating: 4.5,
     reviewCount: 20,
+    status: 'Active',
   },
   {
     id: 'prod_2',
@@ -36,6 +37,7 @@ export const products: Product[] = [
     popularity: 85,
     rating: 4.6,
     reviewCount: 15,
+    status: 'Active',
   },
   {
     id: 'prod_3',
@@ -53,6 +55,7 @@ export const products: Product[] = [
     popularity: 95,
     rating: 4.8,
     reviewCount: 30,
+    status: 'Active',
   },
   {
     id: 'prod_4',
@@ -70,6 +73,7 @@ export const products: Product[] = [
     popularity: 80,
     rating: 4.7,
     reviewCount: 18,
+    status: 'Active',
   },
   {
     id: 'prod_5',
@@ -87,6 +91,7 @@ export const products: Product[] = [
     popularity: 98,
     rating: 4.9,
     reviewCount: 50,
+    status: 'Active',
   },
 
   // Men's Apparel - Bottoms
@@ -106,6 +111,7 @@ export const products: Product[] = [
     popularity: 88,
     rating: 4.7,
     reviewCount: 22,
+    status: 'Active',
   },
   {
     id: 'prod_7',
@@ -123,6 +129,7 @@ export const products: Product[] = [
     popularity: 91,
     rating: 4.6,
     reviewCount: 25,
+    status: 'Active',
   },
   {
     id: 'prod_8',
@@ -140,13 +147,14 @@ export const products: Product[] = [
     popularity: 93,
     rating: 4.8,
     reviewCount: 35,
+    status: 'Active',
   },
   {
     id: 'prod_9',
     title: 'Casual Chino Shorts – Sand Beige',
     slug: 'casual-chino-shorts-sand-beige',
     category: 'Men',
-    images: ['/products/Estilo_Product Images/Mens Apparel/Bottoms/Casual Chino Shorts - Sand Beige.jpg'],
+    images: ['/products/placeholder.png'],
     price: 45.0,
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     colors: ['Sand Beige', 'Khaki'],
@@ -157,6 +165,7 @@ export const products: Product[] = [
     popularity: 87,
     rating: 4.5,
     reviewCount: 19,
+    status: 'Active',
   },
   {
     id: 'prod_10',
@@ -174,6 +183,7 @@ export const products: Product[] = [
     popularity: 82,
     rating: 4.6,
     reviewCount: 14,
+    status: 'Active',
   },
 
   // Men's Apparel - Outerwear
@@ -193,6 +203,7 @@ export const products: Product[] = [
     popularity: 96,
     rating: 4.9,
     reviewCount: 28,
+    status: 'Active',
   },
   {
     id: 'prod_12',
@@ -210,6 +221,7 @@ export const products: Product[] = [
     popularity: 92,
     rating: 4.7,
     reviewCount: 24,
+    status: 'Active',
   },
   {
     id: 'prod_13',
@@ -227,6 +239,7 @@ export const products: Product[] = [
     popularity: 89,
     rating: 4.6,
     reviewCount: 21,
+    status: 'Active',
   },
   {
     id: 'prod_14',
@@ -244,6 +257,7 @@ export const products: Product[] = [
     popularity: 84,
     rating: 4.8,
     reviewCount: 16,
+    status: 'Active',
   },
   {
     id: 'prod_15',
@@ -261,6 +275,7 @@ export const products: Product[] = [
     popularity: 86,
     rating: 4.7,
     reviewCount: 17,
+    status: 'Active',
   },
 
   // Women's Apparel - Dresses
@@ -280,6 +295,7 @@ export const products: Product[] = [
     popularity: 97,
     rating: 4.9,
     reviewCount: 45,
+    status: 'Active',
   },
   {
     id: 'prod_17',
@@ -297,6 +313,7 @@ export const products: Product[] = [
     popularity: 93,
     rating: 4.8,
     reviewCount: 33,
+    status: 'Active',
   },
   {
     id: 'prod_18',
@@ -314,6 +331,7 @@ export const products: Product[] = [
     popularity: 91,
     rating: 4.7,
     reviewCount: 28,
+    status: 'Active',
   },
   {
     id: 'prod_19',
@@ -331,6 +349,7 @@ export const products: Product[] = [
     popularity: 88,
     rating: 4.6,
     reviewCount: 25,
+    status: 'Active',
   },
   {
     id: 'prod_20',
@@ -348,6 +367,7 @@ export const products: Product[] = [
     popularity: 94,
     rating: 4.8,
     reviewCount: 38,
+    status: 'Active',
   },
 
   // Women's Apparel - Tops & Blouses
@@ -367,6 +387,7 @@ export const products: Product[] = [
     popularity: 92,
     rating: 4.7,
     reviewCount: 31,
+    status: 'Active',
   },
   {
     id: 'prod_22',
@@ -384,6 +405,7 @@ export const products: Product[] = [
     popularity: 90,
     rating: 4.6,
     reviewCount: 27,
+    status: 'Active',
   },
   {
     id: 'prod_23',
@@ -401,6 +423,7 @@ export const products: Product[] = [
     popularity: 87,
     rating: 4.8,
     reviewCount: 23,
+    status: 'Active',
   },
   {
     id: 'prod_24',
@@ -418,6 +441,7 @@ export const products: Product[] = [
     popularity: 89,
     rating: 4.7,
     reviewCount: 26,
+    status: 'Active',
   },
   {
     id: 'prod_25',
@@ -435,6 +459,7 @@ export const products: Product[] = [
     popularity: 86,
     rating: 4.5,
     reviewCount: 20,
+    status: 'Active',
   },
 
   // Women's Apparel - Accessories
@@ -454,6 +479,7 @@ export const products: Product[] = [
     popularity: 85,
     rating: 4.8,
     reviewCount: 18,
+    status: 'Active',
   },
   {
     id: 'prod_27',
@@ -471,6 +497,7 @@ export const products: Product[] = [
     popularity: 88,
     rating: 4.9,
     reviewCount: 22,
+    status: 'Active',
   },
   {
     id: 'prod_28',
@@ -488,6 +515,7 @@ export const products: Product[] = [
     popularity: 92,
     rating: 4.7,
     reviewCount: 30,
+    status: 'Active',
   },
   {
     id: 'prod_29',
@@ -505,6 +533,7 @@ export const products: Product[] = [
     popularity: 87,
     rating: 4.6,
     reviewCount: 15,
+    status: 'Active',
   },
   {
     id: 'prod_30',
@@ -522,6 +551,7 @@ export const products: Product[] = [
     popularity: 84,
     rating: 4.5,
     reviewCount: 12,
+    status: 'Active',
   },
   
   // Kids Apparel
@@ -541,6 +571,7 @@ export const products: Product[] = [
     popularity: 90,
     rating: 4.8,
     reviewCount: 25,
+    status: 'Active',
   },
   {
     id: 'prod_32',
@@ -558,6 +589,7 @@ export const products: Product[] = [
     popularity: 92,
     rating: 4.9,
     reviewCount: 28,
+    status: 'Active',
   },
     {
     id: 'prod_33',
@@ -575,6 +607,7 @@ export const products: Product[] = [
     popularity: 88,
     rating: 4.7,
     reviewCount: 20,
+    status: 'Active',
   },
   {
     id: 'prod_34',
@@ -592,6 +625,7 @@ export const products: Product[] = [
     popularity: 85,
     rating: 4.6,
     reviewCount: 18,
+    status: 'Active',
   },
   {
     id: 'prod_35',
@@ -609,6 +643,7 @@ export const products: Product[] = [
     popularity: 95,
     rating: 4.9,
     reviewCount: 35,
+    status: 'Active',
   },
    {
     id: 'prod_36',
@@ -626,6 +661,7 @@ export const products: Product[] = [
     popularity: 88,
     rating: 4.7,
     reviewCount: 20,
+    status: 'Active',
   },
   {
     id: 'prod_37',
@@ -643,6 +679,7 @@ export const products: Product[] = [
     popularity: 85,
     rating: 4.6,
     reviewCount: 18,
+    status: 'Active',
   },
   {
     id: 'prod_38',
@@ -660,6 +697,7 @@ export const products: Product[] = [
     popularity: 84,
     rating: 4.5,
     reviewCount: 15,
+    status: 'Active',
   },
   {
     id: 'prod_39',
@@ -677,6 +715,7 @@ export const products: Product[] = [
     popularity: 86,
     rating: 4.7,
     reviewCount: 19,
+    status: 'Active',
   },
   {
     id: 'prod_40',
@@ -694,6 +733,7 @@ export const products: Product[] = [
     popularity: 91,
     rating: 4.8,
     reviewCount: 30,
+    status: 'Active',
   },
   {
     id: 'prod_41',
@@ -711,6 +751,7 @@ export const products: Product[] = [
     popularity: 87,
     rating: 4.6,
     reviewCount: 22,
+    status: 'Active',
   },
   {
     id: 'prod_42',
@@ -728,6 +769,7 @@ export const products: Product[] = [
     popularity: 83,
     rating: 4.5,
     reviewCount: 17,
+    status: 'Active',
   },
   {
     id: 'prod_43',
@@ -745,6 +787,7 @@ export const products: Product[] = [
     popularity: 85,
     rating: 4.7,
     reviewCount: 19,
+    status: 'Active',
   },
   {
     id: 'prod_44',
@@ -762,6 +805,7 @@ export const products: Product[] = [
     popularity: 82,
     rating: 4.6,
     reviewCount: 14,
+    status: 'Active',
   },
   {
     id: 'prod_45',
@@ -779,6 +823,7 @@ export const products: Product[] = [
     popularity: 89,
     rating: 4.8,
     reviewCount: 28,
+    status: 'Active',
   }
 ];
 
