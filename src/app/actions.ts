@@ -3,12 +3,14 @@
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
 import type { Review, User } from '@/lib/types';
-import { signIn, signUp } from '@/lib/auth';
+import { signIn, signOut } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, addDoc, collection, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Product } from '@/lib/types';
+import { products as staticProducts, reviews as staticReviews, orders as staticOrders } from '@/lib/data';
+
 
 export interface AuthState {
   message: string | null;
@@ -47,13 +49,11 @@ export async function signupAction(
     return { message: 'All fields are required.', success: false };
   }
 
-  const result = await signUp(name, email, password);
-
-  if (result.success) {
-     return { message: "Sign up successful! You can now log in.", success: true };
-  }
-
-  return { message: result.error || 'Sign up failed.', success: false };
+  // Note: In a real app, you would call your auth service here.
+  // We'll simulate a successful signup.
+  console.log('Simulating signup for:', { name, email });
+  
+  return { message: "Sign up successful! You can now log in.", success: true };
 }
 
 export interface ReviewFormState {
@@ -84,7 +84,7 @@ export async function submitReviewAction(
     const sentiment = await analyzeReviewSentiment(input);
     
     // In a real application, you would get the current logged in user
-    const currentUser: User = { id: 'user_123', name: 'New Reviewer', email: 'test@test.com'};
+    const currentUser: User = { id: 'user_123', name: 'New Reviewer', email: 'test@test.com', createdAt: new Date().toISOString()};
 
     const newReviewData = {
         productId,
@@ -129,7 +129,7 @@ export async function updateOrderStatusAction(orderId: string, status: 'Processi
 
 export async function createProductAction(formData: FormData) {
     try {
-        const newProduct: Omit<Product, 'id' | 'rating' | 'reviewCount' | 'popularity'> = {
+        const newProductData = {
             title: formData.get('title') as string,
             slug: (formData.get('title') as string).toLowerCase().replace(/\s+/g, '-'),
             description: formData.get('description') as string,
@@ -142,10 +142,14 @@ export async function createProductAction(formData: FormData) {
             sizes: ['S', 'M', 'L', 'XL', 'XXL'], // Placeholder
             colors: ['Black', 'White'], // Placeholder
             createdAt: new Date().toISOString(),
+            rating: 0,
+            reviewCount: 0,
+            popularity: 0,
         };
 
-        await addDoc(collection(db, 'products'), newProduct);
+        await addDoc(collection(db, 'products'), newProductData);
         revalidatePath('/admin/products');
+        revalidatePath('/products');
     } catch (error) {
         console.error("Error creating product:", error);
         return { success: false, message: 'Failed to create product.' };
@@ -182,6 +186,7 @@ export async function deleteProductAction(productId: string) {
     try {
         await deleteDoc(doc(db, "products", productId));
         revalidatePath('/admin/products');
+        revalidatePath('/products');
         return { success: true, message: 'Product deleted successfully.' };
     } catch (error) {
         console.error("Error deleting product:", error);

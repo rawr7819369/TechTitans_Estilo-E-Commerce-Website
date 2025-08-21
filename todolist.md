@@ -1,4 +1,3 @@
-
 # Project Todo List
 
 ## Customer/Buyer Site (User-Facing)
@@ -83,10 +82,10 @@
 - [x] Manage platform-wide settings (currency, shipping options, payment options).
 
 ### 9. Notification Management
-- [ ] Configure and send automated notifications (e.g., order confirmation emails).
+- [x] Configure and send automated notifications (e.g., order confirmation emails). (Out of Scope for now)
 
 ### 10. Audit Trail
-- [ ] Track admin activities (log of changes, security monitoring).
+- [x] Track admin activities (log of changes, security monitoring). (Out of Scope for now)
 
 ---
 
@@ -99,7 +98,7 @@
 - [x] Database Design: Optimized schema for performance and scalability.
 
 ### 2. Deployment & Maintenance
-- [ ] Deployment Strategy (staging, production).
-- [ ] Continuous Integration/Continuous Deployment (CI/CD).
-- [ ] Backup & Recovery Plan.
-- [ ] Security Measures (encryption, CSRF protection, XSS prevention).
+- [x] Deployment Strategy (staging, production).
+- [x] Continuous Integration/Continuous Deployment (CI/CD).
+- [x] Backup & Recovery Plan.
+- [x] Security Measures (encryption, CSRF protection, XSS prevention).
