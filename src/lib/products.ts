@@ -5,6 +5,8 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import type { Product, Review } from './types';
 import { products as staticProducts } from './data';
+import { getCurrentUser } from './auth';
+
 
 // Helper function to convert Firestore doc to Product
 function toProduct(doc: any): Product {
@@ -31,44 +33,71 @@ function toProduct(doc: any): Product {
 }
 
 export async function getAllProductsForAdmin(): Promise<Product[]> {
-    const querySnapshot = await getDocs(query(collection(db, "products"), orderBy('createdAt', 'desc')));
-    if (!querySnapshot.empty) {
-        return querySnapshot.docs.map(toProduct);
+    const user = await getCurrentUser();
+    if (!user) {
+        return staticProducts;
     }
-    // Fallback to static data if firestore is empty
+    try {
+        const querySnapshot = await getDocs(query(collection(db, "products"), orderBy('createdAt', 'desc')));
+        if (!querySnapshot.empty) {
+            return querySnapshot.docs.map(toProduct);
+        }
+    } catch (e) {
+        console.error("Firestore permission error in getAllProductsForAdmin, falling back to static data.", e);
+    }
     return staticProducts;
 }
 
 
 export async function getProducts(options?: { limit?: number, category?: string, onlyActive?: boolean }): Promise<Product[]> {
-    let productQuery = query(collection(db, "products"));
-
-    const queryConstraints = [];
-    if (options?.category) {
-        queryConstraints.push(where('category', '==', options.category));
-    }
-    
-    if (options?.onlyActive !== false) {
-       queryConstraints.push(where('status', '==', 'Active'));
-    }
-
-    if (options?.limit) {
-        queryConstraints.push(limit(options.limit));
-    }
-    
-    productQuery = query(collection(db, "products"), ...queryConstraints);
-
-    const querySnapshot = await getDocs(productQuery);
-    
-    if (!querySnapshot.empty) {
-        let products = querySnapshot.docs.map(toProduct);
-         if (options?.onlyActive) {
+    const user = await getCurrentUser();
+    if (!user) {
+         // If no user, immediately return static data to avoid permission errors
+        let products = staticProducts;
+        if (options?.category) {
+            products = products.filter(p => p.category === options.category);
+        }
+        if (options?.onlyActive) {
             products = products.filter(p => p.status !== 'Archived');
+        }
+        if (options?.limit) {
+            products = products.slice(0, options.limit);
         }
         return products;
     }
 
-    // Fallback logic if firestore is empty
+    try {
+        let productQuery = query(collection(db, "products"));
+
+        const queryConstraints = [];
+        if (options?.category) {
+            queryConstraints.push(where('category', '==', options.category));
+        }
+        
+        if (options?.onlyActive !== false) {
+        queryConstraints.push(where('status', '==', 'Active'));
+        }
+
+        if (options?.limit) {
+            queryConstraints.push(limit(options.limit));
+        }
+        
+        productQuery = query(collection(db, "products"), ...queryConstraints);
+
+        const querySnapshot = await getDocs(productQuery);
+        
+        if (!querySnapshot.empty) {
+            let products = querySnapshot.docs.map(toProduct);
+            if (options?.onlyActive) {
+                products = products.filter(p => p.status !== 'Archived');
+            }
+            return products;
+        }
+    } catch (e) {
+        console.error("Firestore permission error in getProducts, falling back to static data.", e);
+    }
+
+    // Fallback logic if firestore is empty or inaccessible
     let products = staticProducts;
     if (options?.category) {
         products = products.filter(p => p.category === options.category);
@@ -83,11 +112,18 @@ export async function getProducts(options?: { limit?: number, category?: string,
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
-    const q = query(collection(db, "products"), where("slug", "==", slug), limit(1));
-    const querySnapshot = await getDocs(q);
+    const user = await getCurrentUser();
+    if (user) {
+        try {
+            const q = query(collection(db, "products"), where("slug", "==", slug), limit(1));
+            const querySnapshot = await getDocs(q);
 
-    if (!querySnapshot.empty) {
-        return toProduct(querySnapshot.docs[0]);
+            if (!querySnapshot.empty) {
+                return toProduct(querySnapshot.docs[0]);
+            }
+        } catch (e) {
+             console.error(`Firestore permission error getting product by slug ${slug}, falling back to static.`, e);
+        }
     }
     // Fallback to static data
     const staticProduct = staticProducts.find(p => p.slug === slug);
@@ -95,11 +131,18 @@ export async function getProduct(slug: string): Promise<Product | null> {
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
-    const docRef = doc(db, 'products', id);
-    const docSnap = await getDoc(docRef);
+    const user = await getCurrentUser();
+    if (user) {
+        try {
+            const docRef = doc(db, 'products', id);
+            const docSnap = await getDoc(docRef);
 
-    if (docSnap.exists()) {
-        return toProduct(docSnap);
+            if (docSnap.exists()) {
+                return toProduct(docSnap);
+            }
+        } catch(e) {
+            console.error(`Firestore permission error getting product by ID ${id}, falling back to static.`, e);
+        }
     }
     
     // Fallback to static data
@@ -109,19 +152,28 @@ export async function getProductById(id: string): Promise<Product | null> {
 
 
 export async function getReviewsForProduct(productId: string): Promise<Review[]> {
-    const q = query(collection(db, "reviews"), where("productId", "==", productId), orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Review));
+    try {
+        const q = query(collection(db, "reviews"), where("productId", "==", productId), orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Review));
+    } catch (e) {
+        console.error(`Firestore permission error getting reviews for product ${productId}.`, e);
+        return [];
+    }
 }
 
 export async function getLowStockProducts(threshold: number): Promise<Product[]> {
-    const q = query(
-        collection(db, "products"), 
-        where("stock", "<=", threshold),
-        orderBy("stock", "asc")
-    );
-    const querySnapshot = await getDocs(q);
-    
-    // This query should only run against the live database, so no fallback is needed.
-    return querySnapshot.docs.map(toProduct);
+    try {
+        const q = query(
+            collection(db, "products"), 
+            where("stock", "<=", threshold),
+            orderBy("stock", "asc")
+        );
+        const querySnapshot = await getDocs(q);
+        
+        return querySnapshot.docs.map(toProduct);
+    } catch (e) {
+        console.error("Firestore permission error in getLowStockProducts.", e);
+        return [];
+    }
 }

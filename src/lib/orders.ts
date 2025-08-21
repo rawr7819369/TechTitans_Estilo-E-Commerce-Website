@@ -19,10 +19,13 @@ export async function createOrder(
     shippingDetails: any, 
     user: User | null
 ): Promise<string> {
+    if (!user) {
+        throw new Error("User must be logged in to create an order.");
+    }
     const orderData = {
-        userId: user?.id || 'anonymous',
-        userName: user?.name || shippingDetails.name,
-        userEmail: user?.email || 'anonymous',
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
         createdAt: new Date().toISOString(),
         status: 'Processing' as const,
         items: cart,
@@ -74,23 +77,41 @@ export async function createOrder(
 
 
 export async function getAllOrders(): Promise<Order[]> {
-    const q = query(collection(db, "orders"), orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(toOrder);
+    try {
+        const q = query(collection(db, "orders"), orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(toOrder);
+    } catch (e) {
+        console.error("Firestore permission error in getAllOrders.", e);
+        return [];
+    }
 }
 
 
 export async function getOrdersForUser(userId: string): Promise<Order[]> {
-    const q = query(collection(db, "orders"), where("userId", "==", userId), orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(toOrder);
+    if (!userId) {
+        return [];
+    }
+    try {
+        const q = query(collection(db, "orders"), where("userId", "==", userId), orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(toOrder);
+    } catch (e) {
+        console.error(`Firestore permission error getting orders for user ${userId}.`, e);
+        return [];
+    }
 }
 
 export async function getOrder(orderId: string): Promise<Order | null> {
-    const docRef = doc(db, "orders", orderId);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        return toOrder(docSnap);
+    try {
+        const docRef = doc(db, "orders", orderId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            return toOrder(docSnap);
+        }
+        return null;
+    } catch (e) {
+        console.error(`Firestore permission error getting order ${orderId}.`, e);
+        return null;
     }
-    return null;
 }
