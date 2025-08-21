@@ -31,7 +31,7 @@ export async function loginAction(
   const result = await signIn(email, password);
 
   if (result.success) {
-    revalidatePath('/');
+    revalidatePath('/'); // Re-fetches data for the root layout, updating the header
     redirect(result.user?.role === 'admin' ? '/admin' : '/');
   }
 

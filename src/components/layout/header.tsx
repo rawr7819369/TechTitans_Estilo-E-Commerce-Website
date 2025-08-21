@@ -91,30 +91,23 @@ export function Header() {
 
   useEffect(() => {
     async function fetchUser() {
-        // No need to set loading to true here, it starts as true
-        const currentUser = await getCurrentUser();
-        setUser(currentUser);
-        setLoading(false);
+        try {
+            const currentUser = await getCurrentUser();
+            setUser(currentUser);
+        } catch (error) {
+            console.error("Failed to fetch user:", error);
+            setUser(null);
+        } finally {
+            setLoading(false);
+        }
     }
     
     fetchUser();
-    
-    // This is a custom event that can be dispatched after login/logout to trigger a refetch
-    const handleAuthChange = () => {
-        setLoading(true);
-        fetchUser();
-    };
-
-    window.addEventListener('auth-change', handleAuthChange);
-
-    return () => {
-      window.removeEventListener('auth-change', handleAuthChange);
-    };
   }, []);
 
   const renderUserAuth = () => {
     if (loading) {
-      return <Skeleton className="h-8 w-16" />;
+      return <Skeleton className="h-8 w-8 rounded-full" />;
     }
     if (user) {
       return <UserNav user={user} />;

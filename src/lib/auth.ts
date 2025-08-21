@@ -15,22 +15,13 @@ import { redirect } from 'next/navigation';
 
 const SESSION_COOKIE_NAME = 'user_session';
 
-// This function now dispatches a custom event on the window object
-// that the header can listen to, prompting it to re-check the user's auth state.
-const triggerAuthChangeEvent = () => {
-    // This is a bit of a hack for server components to communicate with client components.
-    // In a real-world app, a more robust state management solution would be better.
-    // For now, we assume this will be picked up by a client-side listener.
-    // As this is a server action, this specific implementation won't directly work
-    // but the logic is sound for client-side redirection and state updates.
-};
-
 export async function getCurrentUser(): Promise<User | null> {
     const sessionCookie = cookies().get(SESSION_COOKIE_NAME);
     if (!sessionCookie) return null;
     try {
         const user = JSON.parse(sessionCookie.value) as User;
         
+        // This ensures if user data changes (like role), it's reflected.
         const userDoc = await getDoc(doc(db, "users", user.id));
         if (userDoc.exists()) {
              return userDoc.data() as User;
@@ -38,6 +29,8 @@ export async function getCurrentUser(): Promise<User | null> {
 
         return user;
     } catch (e) {
+        // If cookie parsing fails, invalidate it.
+        cookies().delete(SESSION_COOKIE_NAME);
         return null;
     }
 }
@@ -50,6 +43,7 @@ export async function signIn(email: string, password: string): Promise<{ success
     if (firebaseUser) {
        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
        if (!userDoc.exists()) {
+           // This case can happen if the user record was deleted from firestore but not auth
            return { success: false, error: 'User profile not found.' };
        }
        const user = userDoc.data() as User;
@@ -73,7 +67,6 @@ export async function signIn(email: string, password: string): Promise<{ success
 }
 
 export async function signOut(): Promise<void> {
-  // We don't need the firebase signout for a cookie-based session on the server
   cookies().delete(SESSION_COOKIE_NAME);
   redirect('/login');
 }
