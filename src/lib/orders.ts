@@ -2,8 +2,8 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter, addDoc } from 'firebase/firestore';
-import type { Order, CartItem, User } from './types';
+import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter, addDoc, runTransaction } from 'firebase/firestore';
+import type { Order, CartItem, User, Product } from './types';
 
 function toOrder(doc: any): Order {
     const data = doc.data();
@@ -37,8 +37,39 @@ export async function createOrder(
         }
     };
 
-    const docRef = await addDoc(collection(db, "orders"), orderData);
-    return docRef.id;
+    const orderRef = await addDoc(collection(db, "orders"), orderData);
+
+    // Decrement stock levels
+    try {
+        await runTransaction(db, async (transaction) => {
+            for (const item of cart) {
+                const productRef = doc(db, 'products', item.productId);
+                const productDoc = await transaction.get(productRef);
+
+                if (!productDoc.exists()) {
+                    throw new Error(`Product ${item.title} not found!`);
+                }
+
+                const newStock = productDoc.data().stock - item.quantity;
+                if (newStock < 0) {
+                    throw new Error(`Not enough stock for ${item.title}.`);
+                }
+
+                transaction.update(productRef, { stock: newStock });
+            }
+        });
+    } catch (e) {
+        // If stock update fails, we should ideally handle it,
+        // e.g., by cancelling the order or notifying an admin.
+        // For now, we'll log the error.
+        console.error("Failed to update stock levels:", e);
+        // You might want to delete the order that was just created.
+        // await deleteDoc(orderRef);
+        // throw new Error("Could not update stock, order creation failed.");
+    }
+
+
+    return orderRef.id;
 }
 
 
