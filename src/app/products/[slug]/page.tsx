@@ -1,7 +1,8 @@
+
 'use server';
 
 import { notFound } from 'next/navigation';
-import { products, reviews as allReviews } from '@/lib/data';
+import { getProduct, getReviewsForProduct } from '@/lib/products';
 import { Separator } from '@/components/ui/separator';
 import { ProductReviews } from '@/components/product-reviews';
 import { ProductDetails } from '@/components/product-details';
@@ -9,11 +10,11 @@ import type { Product, Review } from '@/lib/types';
 
 // This is now a Server Component
 async function getProductData(slug: string): Promise<{ product: Product, reviews: Review[] } | null> {
-  const product = products.find((p) => p.slug === slug);
+  const product = await getProduct(slug);
   if (!product) {
     return null;
   }
-  const productReviews = allReviews.filter((r) => r.productId === product.id);
+  const productReviews = await getReviewsForProduct(product.id);
   return { product, reviews: productReviews };
 }
 
@@ -37,11 +38,4 @@ export default async function ProductPage({ params }: { params: { slug: string }
       </div>
     </div>
   );
-}
-
-// Generate static paths for all products
-export async function generateStaticParams() {
-  return products.map((product) => ({
-    slug: product.slug,
-  }));
 }

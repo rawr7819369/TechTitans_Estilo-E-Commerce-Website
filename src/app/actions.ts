@@ -1,9 +1,14 @@
+
 'use server';
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
-import type { Review } from '@/lib/types';
+import type { Review, User } from '@/lib/types';
 import { signIn, signUp } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import { db } from '@/lib/firebase';
+import { doc, updateDoc, addDoc, collection, deleteDoc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { Product } from '@/lib/types';
 
 export interface AuthState {
   message: string | null;
@@ -24,7 +29,7 @@ export async function loginAction(
   const result = await signIn(email, password);
 
   if (result.success) {
-    redirect('/');
+    redirect(result.user?.role === 'admin' ? '/admin' : '/');
   }
 
   return { message: result.error || 'Login failed.', success: false };
@@ -45,7 +50,7 @@ export async function signupAction(
   const result = await signUp(name, email, password);
 
   if (result.success) {
-    redirect('/login');
+     return { message: "Sign up successful! You can now log in.", success: true };
   }
 
   return { message: result.error || 'Sign up failed.', success: false };
@@ -78,30 +83,108 @@ export async function submitReviewAction(
     const input: AnalyzeReviewSentimentInput = { reviewText };
     const sentiment = await analyzeReviewSentiment(input);
     
-    const newReview: Review = {
-        id: `rev_${Date.now()}`,
+    // In a real application, you would get the current logged in user
+    const currentUser: User = { id: 'user_123', name: 'New Reviewer', email: 'test@test.com'};
+
+    const newReviewData = {
         productId,
-        userId: 'user_123', // Mock user id
-        userName: 'New Reviewer',
-        userAvatar: `https://i.pravatar.cc/40?u=${Date.now()}`,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        userAvatar: `https://i.pravatar.cc/40?u=${currentUser.id}`,
         rating: parseInt(ratingStr, 10),
         text: reviewText,
         createdAt: new Date().toISOString(),
         sentiment,
     };
     
-    // In a real application, you would save `newReview` to your database
-    // and then revalidate the path to show the new data.
-    // e.g., revalidatePath(`/products/${productSlug}`);
+    const docRef = await addDoc(collection(db, "reviews"), newReviewData);
+    
+    revalidatePath(`/products/${productId}`);
 
     return {
         message: 'Review submitted successfully! Thank you.',
         success: true,
-        newReview: newReview,
+        newReview: { id: docRef.id, ...newReviewData },
     };
 
   } catch (error) {
     console.error('Error analyzing review:', error);
     return { message: 'An unexpected error occurred. Please try again.', success: false };
   }
+}
+
+// Admin actions
+export async function updateOrderStatusAction(orderId: string, status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled') {
+    try {
+        const orderRef = doc(db, 'orders', orderId);
+        await updateDoc(orderRef, { status });
+        revalidatePath('/admin/orders');
+        revalidatePath(`/orders/${orderId}`);
+        return { success: true, message: `Order ${orderId} status updated to ${status}.` };
+    } catch (error) {
+        console.error("Error updating order status:", error);
+        return { success: false, message: "Failed to update order status." };
+    }
+}
+
+export async function createProductAction(formData: FormData) {
+    try {
+        const newProduct: Omit<Product, 'id' | 'rating' | 'reviewCount' | 'popularity'> = {
+            title: formData.get('title') as string,
+            slug: (formData.get('title') as string).toLowerCase().replace(/\s+/g, '-'),
+            description: formData.get('description') as string,
+            price: parseFloat(formData.get('price') as string),
+            category: formData.get('category') as 'Men' | 'Women' | 'Kids',
+            stock: parseInt(formData.get('stock') as string, 10),
+            specs: formData.get('specs') as string,
+            status: formData.get('status') as 'Active' | 'Archived',
+            images: ['/products/placeholder.png'], // Placeholder
+            sizes: ['S', 'M', 'L', 'XL', 'XXL'], // Placeholder
+            colors: ['Black', 'White'], // Placeholder
+            createdAt: new Date().toISOString(),
+        };
+
+        await addDoc(collection(db, 'products'), newProduct);
+        revalidatePath('/admin/products');
+    } catch (error) {
+        console.error("Error creating product:", error);
+        return { success: false, message: 'Failed to create product.' };
+    }
+    redirect('/admin/products');
+}
+
+export async function updateProductAction(productId: string, formData: FormData) {
+    try {
+        const updatedProduct = {
+            title: formData.get('title') as string,
+            slug: (formData.get('title') as string).toLowerCase().replace(/\s+/g, '-'),
+            description: formData.get('description') as string,
+            price: parseFloat(formData.get('price') as string),
+            category: formData.get('category') as 'Men' | 'Women' | 'Kids',
+            stock: parseInt(formData.get('stock') as string, 10),
+            specs: formData.get('specs') as string,
+            status: formData.get('status') as 'Active' | 'Archived',
+        };
+
+        const productRef = doc(db, 'products', productId);
+        await updateDoc(productRef, updatedProduct);
+        revalidatePath('/admin/products');
+        revalidatePath(`/products/${updatedProduct.slug}`);
+
+    } catch (error) {
+        console.error("Error updating product:", error);
+        return { success: false, message: 'Failed to update product.' };
+    }
+    redirect('/admin/products');
+}
+
+export async function deleteProductAction(productId: string) {
+    try {
+        await deleteDoc(doc(db, "products", productId));
+        revalidatePath('/admin/products');
+        return { success: true, message: 'Product deleted successfully.' };
+    } catch (error) {
+        console.error("Error deleting product:", error);
+        return { success: false, message: 'Failed to delete product.' };
+    }
 }

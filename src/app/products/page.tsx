@@ -1,9 +1,9 @@
+
 'use client';
 
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard } from "@/components/product-card";
-import { products as allProducts } from "@/lib/data";
 import {
   Select,
   SelectContent,
@@ -20,86 +20,83 @@ import { Button } from '@/components/ui/button';
 import { XIcon } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import { useRouter, usePathname } from 'next/navigation';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, startTransition } from 'react';
+import { getProducts, getUniqueFilterValues } from '@/lib/products';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function ProductsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
-  const _updateUrlParams = (key: string, value: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-    router.push(`${pathname}?${params.toString()}`);
-  };
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filterValues, setFilterValues] = useState<{categories: string[], sizes: string[]}>({categories: [], sizes: []});
 
+  // Local state for controlled components
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
   const [priceRange, setPriceRange] = useState<[number]>([searchParams.get('price') ? parseInt(searchParams.get('price')!) : 250]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(searchParams.getAll('category'));
   const [selectedSizes, setSelectedSizes] = useState<string[]>(searchParams.getAll('size'));
-  
-  const products = useMemo(() => {
-    let filteredProducts: Product[] = [...allProducts];
-    const query = searchParams.get('q')?.toLowerCase();
-    const sort = searchParams.get('sort') || 'newest';
-    const categories = searchParams.getAll('category');
-    const sizes = searchParams.getAll('size');
-    const maxPrice = searchParams.get('price');
-
-    if (query) {
-      filteredProducts = filteredProducts.filter(p => p.title.toLowerCase().includes(query) || p.description.toLowerCase().includes(query));
-    }
-
-    if (maxPrice) {
-      filteredProducts = filteredProducts.filter(p => p.price <= parseInt(maxPrice));
-    }
-
-    if (categories.length > 0) {
-      filteredProducts = filteredProducts.filter(p => categories.includes(p.category));
-    }
-    
-    if (sizes.length > 0) {
-      filteredProducts = filteredProducts.filter(p => p.sizes.some(s => sizes.includes(s)));
-    }
-
-    switch (sort) {
-      case 'price-asc':
-        filteredProducts.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-desc':
-        filteredProducts.sort((a, b) => b.price - a.price);
-        break;
-      case 'popularity':
-        filteredProducts.sort((a, b) => b.popularity - a.popularity);
-        break;
-      case 'newest':
-      default:
-        filteredProducts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        break;
-    }
-    
-    return filteredProducts;
-  }, [searchParams]);
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
 
   useEffect(() => {
-    setSearchTerm(searchParams.get('q') || '');
-    setPriceRange([searchParams.get('price') ? parseInt(searchParams.get('price')!) : 250]);
-    setSelectedCategories(searchParams.getAll('category'));
-    setSelectedSizes(searchParams.getAll('size'));
+    const fetchInitialData = async () => {
+        const uniqueValues = await getUniqueFilterValues();
+        setFilterValues(uniqueValues);
+    };
+    fetchInitialData();
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Update local state from URL params on navigation
+    setSearchTerm(params.get('q') || '');
+    setPriceRange([params.get('price') ? parseInt(params.get('price')!) : 250]);
+    setSelectedCategories(params.getAll('category'));
+    setSelectedSizes(params.getAll('size'));
+    setSortBy(params.get('sort') || 'newest');
+
+    const fetchFilteredProducts = async () => {
+      const fetchedProducts = await getProducts({
+        query: params.get('q') || undefined,
+        sort: params.get('sort') || 'newest',
+        categories: params.getAll('category'),
+        sizes: params.getAll('size'),
+        maxPrice: params.get('price') ? parseInt(params.get('price')!) : undefined
+      });
+      setProducts(fetchedProducts);
+      setLoading(false);
+    };
+
+    fetchFilteredProducts();
   }, [searchParams]);
 
+  const updateUrlParams = (updates: { key: string, value: string | string[] | null }[]) => {
+    startTransition(() => {
+        const params = new URLSearchParams(searchParams.toString());
+        updates.forEach(({ key, value }) => {
+            params.delete(key); // Clear existing values for this key
+            if (value && Array.isArray(value)) {
+                value.forEach(v => params.append(key, v));
+            } else if (value) {
+                params.set(key, value);
+            }
+        });
+        router.push(`${pathname}?${params.toString()}`);
+    });
+  };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
-    _updateUrlParams('q', e.target.value);
+    updateUrlParams([{key: 'q', value: e.target.value}]);
   };
   
   const handleSortChange = (value: string) => {
-    _updateUrlParams('sort', value);
+    setSortBy(value);
+    updateUrlParams([{key: 'sort', value}]);
   };
 
   const handlePriceChange = (value: number[]) => {
@@ -107,7 +104,7 @@ function ProductsContent() {
   }
 
   const handlePriceCommit = (value: number[]) => {
-    _updateUrlParams('price', value[0].toString());
+    updateUrlParams([{key: 'price', value: value[0].toString()}]);
   }
 
   const handleCategoryChange = (category: string) => {
@@ -115,10 +112,7 @@ function ProductsContent() {
       ? selectedCategories.filter(c => c !== category)
       : [...selectedCategories, category];
     setSelectedCategories(newCategories);
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('category');
-    newCategories.forEach(c => params.append('category', c));
-    router.push(`${pathname}?${params.toString()}`);
+    updateUrlParams([{key: 'category', value: newCategories}]);
   }
   
   const handleSizeChange = (size: string) => {
@@ -126,23 +120,19 @@ function ProductsContent() {
       ? selectedSizes.filter(s => s !== size)
       : [...selectedSizes, size];
     setSelectedSizes(newSizes);
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete('size');
-    newSizes.forEach(s => params.append('size', s));
-    router.push(`${pathname}?${params.toString()}`);
+    updateUrlParams([{key: 'size', value: newSizes}]);
   }
 
   const resetFilters = () => {
-    setSearchTerm('');
-    setPriceRange([250]);
-    setSelectedCategories([]);
-    setSelectedSizes([]);
-    router.push(pathname);
+    startTransition(() => {
+        setSearchTerm('');
+        setPriceRange([250]);
+        setSelectedCategories([]);
+        setSelectedSizes([]);
+        setSortBy('newest');
+        router.push(pathname);
+    });
   };
-  
-  const allCategories = [...new Set(allProducts.map(p => p.category))];
-  const allSizes = [...new Set(allProducts.flatMap(p => p.sizes))];
-
 
   return (
     <div className="bg-background">
@@ -174,7 +164,7 @@ function ProductsContent() {
               <div className="space-y-4">
                 <Label>Category</Label>
                 <div className="space-y-2">
-                  {allCategories.map(category => (
+                  {filterValues.categories.map(category => (
                     <div key={category} className="flex items-center space-x-2">
                       <Checkbox 
                         id={`cat-${category}`} 
@@ -206,7 +196,7 @@ function ProductsContent() {
                <div className="space-y-4">
                 <Label>Size</Label>
                 <div className="flex flex-wrap gap-2">
-                  {allSizes.map(size => (
+                  {filterValues.sizes.map(size => (
                      <div key={size} className="flex items-center">
                       <Checkbox 
                         id={`size-${size}`} 
@@ -231,8 +221,8 @@ function ProductsContent() {
 
           <main className="lg:col-span-3">
             <div className="flex items-center justify-between mb-8">
-              <p className="text-sm text-muted-foreground">{products.length} products</p>
-              <Select onValueChange={handleSortChange} defaultValue={searchParams.get('sort') || 'newest'}>
+              <p className="text-sm text-muted-foreground">{loading ? <Skeleton className="h-5 w-20" /> : `${products.length} products`}</p>
+              <Select onValueChange={handleSortChange} value={sortBy}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
@@ -246,8 +236,22 @@ function ProductsContent() {
             </div>
             
             <Separator className="mb-8" />
-
-            {products.length > 0 ? (
+            
+            {loading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
+                   {Array.from({ length: 6 }).map((_, i) => (
+                       <div key={i} className="space-y-2">
+                           <Skeleton className="h-[400px] w-full" />
+                           <Skeleton className="h-6 w-3/4" />
+                           <Skeleton className="h-4 w-1/4" />
+                           <div className="flex justify-between items-center pt-2">
+                             <Skeleton className="h-7 w-1/3" />
+                             <Skeleton className="h-10 w-10 rounded-full" />
+                           </div>
+                       </div>
+                   ))}
+                </div>
+            ) : products.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
                 {products.map((product) => (
                     <ProductCard key={product.id} product={product} />

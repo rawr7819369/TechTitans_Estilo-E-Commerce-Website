@@ -9,27 +9,77 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Separator } from '@/components/ui/separator';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 import type { CartItem } from '@/lib/types';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { getOrder } from '@/lib/orders';
+import { Order } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function ConfirmationContent() {
-    const [order, setOrder] = useState<{orderId: string, total: number, items: CartItem[]} | null>(null);
+    const [order, setOrder] = useState<Order | null>(null);
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const orderId = searchParams.get('orderId');
 
     useEffect(() => {
-        const orderData = sessionStorage.getItem('lastOrder');
-        if (orderData) {
-            setOrder(JSON.parse(orderData));
-            // sessionStorage.removeItem('lastOrder'); // Optional: clear after showing
+        if (orderId) {
+            const fetchOrder = async () => {
+                const orderData = await getOrder(orderId);
+                setOrder(orderData);
+            };
+            fetchOrder();
         } else {
-            // No order data, maybe redirect to home
-            router.push('/');
+            // Fallback for older sessions that used sessionStorage
+            const sessionOrderData = sessionStorage.getItem('lastOrder');
+            if (sessionOrderData) {
+                const parsedOrder = JSON.parse(sessionOrderData);
+                // This is a partial order object, so we create a mock full order
+                setOrder({
+                    id: parsedOrder.orderId,
+                    total: parsedOrder.total,
+                    items: parsedOrder.items,
+                    createdAt: new Date().toISOString(),
+                    status: 'Processing',
+                    userId: 'anonymous',
+                     shippingAddress: {
+                        name: 'N/A', address: 'N/A', city: 'N/A', 
+                        state: 'N/A', zip: 'N/A', country: 'N/A'
+                    },
+                });
+                sessionStorage.removeItem('lastOrder');
+            } else {
+                 router.push('/');
+            }
         }
-    }, [router]);
+    }, [orderId, router]);
 
     if (!order) {
         return (
-            <div className="container mx-auto max-w-2xl px-4 py-20 text-center">
-                <p>Loading order details...</p>
+            <div className="container mx-auto max-w-2xl px-4 py-12 sm:py-16">
+                <Card>
+                    <CardHeader className="text-center">
+                        <Skeleton className="mx-auto h-16 w-16 rounded-full mb-4" />
+                        <Skeleton className="h-8 w-3/4 mx-auto mb-2" />
+                        <Skeleton className="h-6 w-1/2 mx-auto" />
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="text-center bg-secondary/50 p-4 rounded-lg">
+                           <Skeleton className="h-5 w-1/3 mx-auto mb-2" />
+                           <Skeleton className="h-8 w-1/2 mx-auto" />
+                        </div>
+                        <div className="space-y-3 rounded-md border p-4">
+                           <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <Skeleton className="h-[65px] w-[50px] rounded-md" />
+                                    <div>
+                                        <Skeleton className="h-5 w-32 mb-2" />
+                                        <Skeleton className="h-4 w-16" />
+                                    </div>
+                                </div>
+                                <Skeleton className="h-5 w-12" />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         );
     }
@@ -47,7 +97,7 @@ function ConfirmationContent() {
                 <CardContent className="space-y-6">
                     <div className="text-center bg-secondary/50 p-4 rounded-lg">
                         <p className="text-muted-foreground">Your Order ID is:</p>
-                        <p className="text-2xl font-bold font-mono text-primary">{order.orderId}</p>
+                        <p className="text-2xl font-bold font-mono text-primary">{order.id}</p>
                     </div>
                     
                     <div>
@@ -106,5 +156,3 @@ export default function ConfirmationPage() {
         </Suspense>
     )
 }
-
-    

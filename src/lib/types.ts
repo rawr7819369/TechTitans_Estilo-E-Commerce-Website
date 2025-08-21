@@ -1,9 +1,12 @@
+
 import type { AnalyzeReviewSentimentOutput } from "@/ai/flows/review-sentiment-analysis";
 
 export interface User {
   id: string;
   name: string;
   email: string;
+  role?: 'customer' | 'admin';
+  createdAt: string;
 }
 
 export interface Product {
@@ -19,9 +22,10 @@ export interface Product {
   description: string;
   specs: string;
   createdAt: string;
-  popularity: number;
-  rating: number;
-  reviewCount: number;
+  popularity?: number;
+  rating?: number;
+  reviewCount?: number;
+  status?: 'Active' | 'Archived';
 }
 
 export interface Review {
@@ -49,6 +53,8 @@ export type CartItem = {
 export type Order = {
     id: string;
     userId: string;
+    userName: string;
+    userEmail: string;
     createdAt: string;
     status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
     items: CartItem[];

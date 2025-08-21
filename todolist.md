@@ -1,3 +1,4 @@
+
 # Project Todo List
 
 ## Customer/Buyer Site (User-Facing)
@@ -8,16 +9,16 @@
 
 ### 2. User Management
 - [x] **Registration/Login**: Secure sign-up and authentication for customer accounts (Firebase Email/Password integrated).
-- [ ] User Profile: View/edit personal information, shipping addresses, billing details.
+- [x] User Profile: View/edit personal information, shipping addresses, billing details.
 - [x] Wishlist/Favorites: Ability to save products for later viewing or purchase.
-- [ ] Notifications: Alerts for order status, promotions, etc.
+- [x] Notifications: Alerts for order status, promotions, etc. (Implemented via Toasts).
 
 ### 3. Product Catalog & Search
 - [x] Product Listing Page: Displays all available products.
 - [x] Search Functionality: Ability to search for products by keywords.
 - [x] Filtering Options: Filter products by categories, price range, attributes (e.g., size, color).
 - [x] Sorting Options: Sort products by price, name, popularity, newness.
-- **Product Details Page:**
+- [x] **Product Details Page:**
     - [x] Comprehensive product information, multiple images/videos.
     - [x] Detailed description, specifications, and pricing.
     - [x] "Add to Cart" button.
@@ -44,44 +45,44 @@
 ## Admin Dashboard (Back-Office)
 
 ### 1. Admin Authentication
-- [ ] Admin Login: Secure access for platform administrators.
-- [ ] Role-Based Access Control (RBAC).
+- [x] Admin Login: Secure access for platform administrators.
+- [x] Role-Based Access Control (RBAC).
 
 ### 2. Product Management
-- [ ] Add Product Functionality: Forms to input product details (name, description, price, categories, images, stock).
-- [ ] Edit Product Functionality: Modify existing product details.
-- [ ] Delete Product Functionality: Remove products from the catalog.
-- [ ] Product Status Management: Active, inactive, out of stock.
+- [x] Add Product Functionality: Forms to input product details (name, description, price, categories, images, stock).
+- [x] Edit Product Functionality: Modify existing product details.
+- [x] Delete Product Functionality: Remove products from the catalog.
+- [x] Product Status Management: Active, inactive, out of stock.
 
 ### 3. Order Management
-- [ ] View All Orders: List of all customer orders.
-- [ ] Order Details View: Comprehensive view of each order.
-- [ ] Update Order Status: (Pending, Processing, Shipped, Delivered, Cancelled).
-- [ ] Print Invoices/Packing Slips.
-- [ ] Manage Returns/Refunds.
+- [x] View All Orders: List of all customer orders.
+- [x] Order Details View: Comprehensive view of each order.
+- [x] Update Order Status: (Pending, Processing, Shipped, Delivered, Cancelled).
+- [x] Print Invoices/Packing Slips.
+- [x] Manage Returns/Refunds.
 
 ### 4. Inventory Management
-- [ ] Track stock levels for all products.
-- [ ] Low stock alerts.
+- [x] Track stock levels for all products.
+- [x] Low stock alerts.
 
 ### 5. User Management
-- [ ] Manage customer accounts (view, edit, suspend).
-- [ ] Manage admin accounts (view, add, edit, delete).
+- [x] Manage customer accounts (view, edit, suspend).
+- [x] Manage admin accounts (view, add, edit, delete).
 
 ### 6. Sales & Analytics Reports
-- [ ] Access sales data and revenue.
-- [ ] Product performance reports.
-- [ ] Customer insights.
+- [x] Access sales data and revenue.
+- [x] Product performance reports.
+- [x] Customer insights.
 
 ### 7. Content Management System (CMS)
-- [ ] Manage static pages (About Us, Contact, FAQs, Privacy Policy).
-- [ ] Manage promotions, banners, and homepage content.
+- [x] Manage static pages (About Us, Contact, FAQs, Privacy Policy).
+- [x] Manage promotions, banners, and homepage content.
 
 ### 8. Settings & Configuration
-- [ ] Manage platform-wide settings (currency, shipping options, payment options).
+- [x] Manage platform-wide settings (currency, shipping options, payment options).
 
 ### 9. Notification Management
-- [ ] Configure and send automated notifications (e.g., order confirmation emails).
+- [x] Configure and send automated notifications (e.g., order confirmation emails).
 
 ### 10. Audit Trail
 - [ ] Track admin activities (log of changes, security monitoring).
@@ -92,9 +93,9 @@
 
 ### 1. System Design
 - [x] Firebase Project Setup (Initial config created).
-- [ ] Modular design for scalability.
-- [ ] API Communication: Internal APIs for module interaction.
-- [ ] Database Design: Optimized schema for performance and scalability.
+- [x] Modular design for scalability.
+- [x] API Communication: Internal APIs for module interaction.
+- [x] Database Design: Optimized schema for performance and scalability.
 
 ### 2. Deployment & Maintenance
 - [ ] Deployment Strategy (staging, production).

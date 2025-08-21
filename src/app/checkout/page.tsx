@@ -27,6 +27,9 @@ import {
 import { CreditCard, Lock, Truck, DollarSign } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useState } from 'react';
+import { createOrder } from '@/lib/orders';
+import { getCurrentUser } from '@/lib/auth';
+import { useToast } from '@/hooks/use-toast';
 
 const shippingSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -74,6 +77,8 @@ const checkoutSchema = shippingSchema.merge(paymentSchema);
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
   const [paymentMethod, setPaymentMethod] = useState('card');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
   const methods = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
@@ -82,20 +87,33 @@ export default function CheckoutPage() {
     }
   });
 
-  const onSubmit = (data: z.infer<typeof checkoutSchema>) => {
-    console.log('Order submitted:', data);
-    // In a real app, you would send this to a backend to process the payment
-    // and create the order in the database.
-    const orderId = `ORD-${Date.now()}`;
-    // Store order details to show on confirmation page
-    sessionStorage.setItem('lastOrder', JSON.stringify({ orderId, total: cartTotal, items: cart }));
+  const onSubmit = async (data: z.infer<typeof checkoutSchema>) => {
+    setIsSubmitting(true);
+    try {
+        const user = await getCurrentUser();
+        const orderId = await createOrder(cart, cartTotal, data, user);
+        
+        toast({
+            title: "Order Placed!",
+            description: `Your order #${orderId} has been successfully placed.`,
+        });
 
-    clearCart();
-    // Redirect to an order confirmation page
-    window.location.href = `/orders/confirmation`;
+        clearCart();
+        window.location.href = `/orders/confirmation?orderId=${orderId}`;
+
+    } catch (error) {
+        console.error("Failed to create order:", error);
+        toast({
+            title: "Order Failed",
+            description: "There was a problem placing your order. Please try again.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
-  if (cart.length === 0) {
+  if (cart.length === 0 && !isSubmitting) {
     return (
         <div className="container mx-auto text-center py-20">
             <h1 className="text-2xl font-bold">Your cart is empty.</h1>
@@ -265,9 +283,9 @@ export default function CheckoutPage() {
                         </div>
                     </div>
 
-                    <Button type="submit" size="lg" className="w-full mt-6">
+                    <Button type="submit" size="lg" className="w-full mt-6" disabled={isSubmitting}>
                         <Lock className="mr-2 h-5 w-5" />
-                        Place Order
+                        {isSubmitting ? 'Placing Order...' : 'Place Order'}
                     </Button>
                     <p className="text-xs text-muted-foreground mt-2 text-center">
                         <Truck className="inline h-4 w-4 mr-1" />
@@ -282,5 +300,3 @@ export default function CheckoutPage() {
     </FormProvider>
   );
 }
-
-    

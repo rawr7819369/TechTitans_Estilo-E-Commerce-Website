@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useRef, useState, useActionState } from 'react';
@@ -12,6 +13,8 @@ import { Frown, Meh, Send, Smile } from 'lucide-react';
 import { submitReviewAction, type ReviewFormState } from '@/app/actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/auth';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -37,19 +40,39 @@ const SentimentIcon = ({ label }: { label: string }) => {
 export function ProductReviews({ productId, initialReviews }: { productId: string; initialReviews: Review[] }) {
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [rating, setRating] = useState(0);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const { toast } = useToast();
 
   const initialState: ReviewFormState = { message: null, success: false };
   const submitReviewWithId = submitReviewAction.bind(null, productId);
   const [state, formAction] = useActionState(submitReviewWithId, initialState);
   
+   useEffect(() => {
+        const checkLoginStatus = async () => {
+            const user = await getCurrentUser();
+            setIsLoggedIn(!!user);
+        };
+        checkLoginStatus();
+    }, []);
+
   useEffect(() => {
     if (state.success && state.newReview) {
       setReviews(prev => [state.newReview!, ...prev]);
       formRef.current?.reset();
       setRating(0);
+      toast({
+        title: "Review Submitted!",
+        description: state.message
+      });
+    } else if (!state.success && state.message) {
+      toast({
+        title: "Error",
+        description: state.message,
+        variant: 'destructive'
+      });
     }
-  }, [state]);
+  }, [state, toast]);
 
   return (
     <div className="mt-12">
@@ -62,29 +85,31 @@ export function ProductReviews({ productId, initialReviews }: { productId: strin
               <CardTitle>Leave a Review</CardTitle>
               <CardDescription>Share your thoughts about this product.</CardDescription>
             </CardHeader>
-            <form ref={formRef} action={formAction}>
-              <CardContent className="space-y-4">
-                <div>
-                    <input type="hidden" name="rating" value={rating} />
-                    <StarRating value={rating} onChange={setRating} size={28} />
-                    {state.errorFields?.includes('rating') && <p className="text-sm text-destructive mt-1">{state.message}</p>}
-                </div>
-                <Textarea
-                  name="review"
-                  placeholder="Write your review here..."
-                  rows={5}
-                  className={state.errorFields?.includes('review') ? 'border-destructive' : ''}
-                />
-                 {state.errorFields?.includes('review') && <p className="text-sm text-destructive">{state.message}</p>}
-              </CardContent>
-              <CardFooter className="flex justify-between">
-                <div>
-                   {!state.success && state.message && !state.errorFields && <p className="text-sm text-destructive">{state.message}</p>}
-                   {state.success && state.message && <p className="text-sm text-green-600">{state.message}</p>}
-                </div>
-                <SubmitButton />
-              </CardFooter>
-            </form>
+            {isLoggedIn ? (
+                <form ref={formRef} action={formAction}>
+                <CardContent className="space-y-4">
+                    <div>
+                        <input type="hidden" name="rating" value={rating} />
+                        <StarRating value={rating} onChange={setRating} size={28} />
+                        {state.errorFields?.includes('rating') && <p className="text-sm text-destructive mt-1">{state.message}</p>}
+                    </div>
+                    <Textarea
+                    name="review"
+                    placeholder="Write your review here..."
+                    rows={5}
+                    className={state.errorFields?.includes('review') ? 'border-destructive' : ''}
+                    />
+                    {state.errorFields?.includes('review') && <p className="text-sm text-destructive mt-1">{state.message}</p>}
+                </CardContent>
+                <CardFooter className="flex justify-end">
+                    <SubmitButton />
+                </CardFooter>
+                </form>
+            ) : (
+                <CardContent>
+                    <p className='text-center text-muted-foreground'>Please <a href="/login" className='text-primary underline'>log in</a> to leave a review.</p>
+                </CardContent>
+            )}
           </Card>
         </div>
 

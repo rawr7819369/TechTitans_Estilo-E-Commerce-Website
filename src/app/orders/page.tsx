@@ -4,9 +4,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { orders as mockOrders } from '@/lib/data';
 import type { Order, User } from '@/lib/types';
 import { getCurrentUser } from '@/lib/auth';
+import { getOrdersForUser } from '@/lib/orders';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -26,6 +26,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { FileText, Package, Truck } from 'lucide-react';
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -37,8 +38,7 @@ export default function OrdersPage() {
       const currentUser = await getCurrentUser();
       setUser(currentUser);
       if (currentUser) {
-        // In a real app, you would fetch orders for the current user from an API
-        const userOrders = mockOrders.filter(o => o.userId === currentUser.id);
+        const userOrders = await getOrdersForUser(currentUser.id);
         setOrders(userOrders);
       }
       setLoading(false);
@@ -47,7 +47,35 @@ export default function OrdersPage() {
   }, []);
   
   if (loading) {
-      return <div className="container mx-auto max-w-4xl px-4 py-12 text-center">Loading your orders...</div>
+      return (
+        <div className="container mx-auto max-w-4xl px-4 py-12">
+            <Skeleton className="h-8 w-1/3 mb-2" />
+            <Skeleton className="h-4 w-1/2 mb-8" />
+            <div className="space-y-6">
+                <Card>
+                    <CardHeader className="flex flex-row justify-between items-start">
+                        <div>
+                            <Skeleton className="h-6 w-32 mb-2" />
+                            <Skeleton className="h-4 w-48" />
+                        </div>
+                        <Skeleton className="h-6 w-24 rounded-full" />
+                    </CardHeader>
+                    <CardContent>
+                        <Skeleton className="h-10 w-full" />
+                        <Separator className="my-4" />
+                        <div className="flex justify-between items-center">
+                            <Skeleton className="h-12 w-1/3" />
+                            <Skeleton className="h-12 w-1/4" />
+                        </div>
+                    </CardContent>
+                    <CardFooter className="gap-2 justify-end">
+                        <Skeleton className="h-10 w-32" />
+                        <Skeleton className="h-10 w-36" />
+                    </CardFooter>
+                </Card>
+            </div>
+        </div>
+      )
   }
 
   if (!user) {
@@ -82,14 +110,17 @@ export default function OrdersPage() {
             <Card key={order.id}>
               <CardHeader className="flex flex-row justify-between items-start">
                 <div>
-                  <CardTitle>Order #{order.id.split('_')[1]}</CardTitle>
+                  <CardTitle>Order #{order.id.substring(0, 7)}</CardTitle>
                   <CardDescription>
                     Placed on {format(new Date(order.createdAt), 'MMMM d, yyyy')}
                   </CardDescription>
                 </div>
                 <Badge 
                   variant={order.status === 'Delivered' ? 'default' : order.status === 'Cancelled' ? 'destructive' : 'secondary'}
-                  className={order.status === 'Delivered' ? 'bg-green-100 text-green-800' : ''}
+                   className={
+                    order.status === 'Delivered' ? 'bg-green-100 text-green-800' :
+                    order.status === 'Cancelled' ? 'bg-red-100 text-red-800' : ''
+                  }
                 >
                   {order.status}
                 </Badge>
@@ -100,8 +131,8 @@ export default function OrdersPage() {
                     <AccordionTrigger>{order.items.length} items</AccordionTrigger>
                     <AccordionContent>
                       <div className="space-y-4">
-                        {order.items.map((item) => (
-                          <div key={item.productId} className="flex items-center gap-4">
+                        {order.items.map((item, index) => (
+                          <div key={`${item.productId}-${index}`} className="flex items-center gap-4">
                             <Image
                               src={item.image}
                               alt={item.title}
@@ -138,13 +169,15 @@ export default function OrdersPage() {
                 </div>
               </CardContent>
               <CardFooter className="gap-2 justify-end">
-                <Button variant="outline">
-                    <FileText className="mr-2 h-4 w-4" />
-                    View Invoice
+                <Button asChild variant="outline">
+                    <Link href={`/orders/${order.id}/invoice`} target="_blank">
+                        <FileText className="mr-2 h-4 w-4" />
+                        View Invoice
+                    </Link>
                 </Button>
                  {order.status === 'Shipped' && (
                   <Button asChild>
-                    <Link href={`/orders/${order.id.split('_')[1]}/track`}>
+                    <Link href={`/orders/${order.id}/track`}>
                       <Truck className="mr-2 h-4 w-4" />
                       Track Package
                     </Link>
@@ -158,5 +191,3 @@ export default function OrdersPage() {
     </div>
   );
 }
-
-    

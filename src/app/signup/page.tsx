@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -8,6 +9,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { signupAction } from '@/app/actions';
+import { useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 function SubmitButton() {
     const { pending } = useFormStatus();
@@ -20,6 +23,24 @@ function SubmitButton() {
 
 export default function SignupPage() {
     const [state, formAction] = useActionState(signupAction, { message: null, success: false });
+    const { toast } = useToast();
+
+    useEffect(() => {
+        if (state.message) {
+            if (state.success) {
+                toast({
+                    title: "Account Created!",
+                    description: state.message,
+                });
+            } else {
+                 toast({
+                    title: "Sign-up Failed",
+                    description: state.message,
+                    variant: 'destructive'
+                });
+            }
+        }
+    }, [state, toast]);
 
     return (
         <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center bg-background p-4">
@@ -44,11 +65,13 @@ export default function SignupPage() {
                         </div>
                     </CardContent>
                     <CardFooter className="flex flex-col gap-4">
-                        {state.message && !state.success && (
-                            <p className="text-sm text-destructive">{state.message}</p>
-                        )}
                          {state.message && state.success && (
-                            <p className="text-sm text-green-600">{state.message}</p>
+                             <p className="text-sm text-green-600 text-center">
+                                {state.message} Please proceed to{' '}
+                                <Link href="/login" className="font-medium text-primary hover:underline">
+                                    Sign In
+                                </Link>.
+                            </p>
                         )}
                         <SubmitButton />
                         <p className="text-sm text-center text-muted-foreground">
