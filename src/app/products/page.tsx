@@ -219,9 +219,9 @@ function ProductsContent() {
 
           <main className="lg:col-span-3">
             <div className="flex items-center justify-between mb-8">
-              <p className="text-sm text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 {loading ? <Skeleton className="h-4 w-24" /> : `${filteredAndSortedProducts.length} products`}
-              </p>
+              </div>
               <Select onValueChange={setSortBy} value={sortBy}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Sort by" />
