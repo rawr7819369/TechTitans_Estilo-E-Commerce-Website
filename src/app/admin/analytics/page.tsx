@@ -4,15 +4,18 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { DollarSign, Package, ShoppingCart, Users, TrendingUp, UserPlus, FileText, MoreHorizontal } from "lucide-react";
+import { DollarSign, Package, ShoppingCart, Users, TrendingUp, UserPlus, FileText, AlertTriangle } from "lucide-react";
 import { db } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, limit, where } from 'firebase/firestore';
 import type { Order, Product, User } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import { getLowStockProducts } from '@/lib/products';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface MonthlySales {
   name: string;
@@ -37,21 +40,24 @@ export default function AdminAnalyticsPage() {
   const [monthlySales, setMonthlySales] = useState<MonthlySales[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [recentCustomers, setRecentCustomers] = useState<User[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [ordersSnapshot, productsSnapshot, usersSnapshot] = await Promise.all([
+        const [ordersSnapshot, productsSnapshot, usersSnapshot, lowStockSnapshot] = await Promise.all([
           getDocs(collection(db, "orders")),
           getDocs(collection(db, "products")),
           getDocs(query(collection(db, "users"), orderBy("createdAt", "desc"), limit(5))),
+          getLowStockProducts(10),
         ]);
 
         const orders = ordersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
         const products = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
         const customers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
         setRecentCustomers(customers);
+        setLowStockProducts(lowStockSnapshot);
 
         // Process overall stats
         const totalRevenue = orders.reduce((acc, order) => acc + order.total, 0);
@@ -98,7 +104,7 @@ export default function AdminAnalyticsPage() {
                     ...data,
                 };
             })
-            .sort((a, b) => b.sales - a.sales)
+            .sort((a, b) => b.revenue - a.revenue)
             .slice(0, 5);
 
         setTopProducts(topProductsData);
@@ -167,7 +173,7 @@ export default function AdminAnalyticsPage() {
              <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><TrendingUp className="h-5 w-5" /> Top Selling Products</CardTitle>
-                    <CardDescription>Your best-performing products by units sold.</CardDescription>
+                    <CardDescription>Your best-performing products by revenue.</CardDescription>
                 </CardHeader>
                 <CardContent>
                      {loading ? (
@@ -188,7 +194,7 @@ export default function AdminAnalyticsPage() {
                              <TableHeader>
                                 <TableRow>
                                     <TableHead>Product</TableHead>
-                                    <TableHead className="text-right">Sales</TableHead>
+                                    <TableHead className="text-right">Revenue</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -203,7 +209,7 @@ export default function AdminAnalyticsPage() {
                                             <Link href={`/products/${product.title.toLowerCase().replace(/\s+/g, '-')}`} target="_blank" className="font-medium hover:underline truncate">{product.title}</Link>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-right font-mono">{product.sales}</TableCell>
+                                    <TableCell className="text-right font-mono">${product.revenue.toFixed(2)}</TableCell>
                                 </TableRow>
                             ))}
                             </TableBody>
@@ -213,7 +219,71 @@ export default function AdminAnalyticsPage() {
             </Card>
 
         </div>
-        <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" /> Low Stock Products</CardTitle>
+                    <CardDescription>Products with 10 or fewer items in stock.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     {loading ? (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Product</TableHead>
+                                    <TableHead className="text-right">Stock</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                             <TableBody>
+                                {Array.from({length: 5}).map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell>
+                                             <div className="flex items-center gap-3">
+                                                <Skeleton className="h-10 w-10 rounded-md" />
+                                                <Skeleton className="h-4 w-32" />
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-right"><Skeleton className="h-4 w-8 ml-auto" /></TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    ) : lowStockProducts.length > 0 ? (
+                         <Table>
+                             <TableHeader>
+                                <TableRow>
+                                    <TableHead>Product</TableHead>
+                                    <TableHead className="text-right">Stock</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {lowStockProducts.map(product => (
+                                <TableRow key={product.id}>
+                                    <TableCell>
+                                         <div className="flex items-center gap-3">
+                                            <Avatar className="h-10 w-10 rounded-md">
+                                                <AvatarImage src={product.images[0]} />
+                                                <AvatarFallback>{product.title.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <Link href={`/admin/products/${product.id}/edit`} className="font-medium hover:underline truncate">{product.title}</Link>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Badge variant="destructive">{product.stock}</Badge>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            </TableBody>
+                        </Table>
+                    ) : (
+                         <div className="text-center py-10 text-muted-foreground">
+                            <Package className="mx-auto h-12 w-12" />
+                            <p className="mt-4">No products are low on stock. Great job!</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
              <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5" /> Recent Customers</CardTitle>

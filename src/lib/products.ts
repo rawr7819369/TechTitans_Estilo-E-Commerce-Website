@@ -101,3 +101,13 @@ export async function getReviewsForProduct(productId: string): Promise<Review[]>
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Review));
 }
+
+export async function getLowStockProducts(threshold: number): Promise<Product[]> {
+    const q = query(
+        collection(db, "products"), 
+        where("stock", "<=", threshold),
+        orderBy("stock", "asc")
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(toProduct);
+}

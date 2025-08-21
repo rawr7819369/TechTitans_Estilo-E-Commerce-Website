@@ -64,7 +64,7 @@
 
 ### 4. Inventory Management
 - [x] Track stock levels for all products.
-- [ ] Low stock alerts.
+- [x] Low stock alerts.
 
 ### 5. User Management
 - [x] Manage customer accounts (view, edit, suspend).
