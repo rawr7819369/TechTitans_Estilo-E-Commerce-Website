@@ -43,15 +43,17 @@ const shippingSchema = z.object({
   country: z.string().min(2, "Country is required"),
 });
 
-const paymentSchema = z.object({
+const paymentObjectSchema = z.object({
   paymentMethod: z.enum(['card', 'cod']),
   cardNumber: z.string().optional(),
   expiryDate: z.string().optional(),
   cvc: z.string().optional(),
   nameOnCard: z.string().optional(),
-}).refine(data => {
+});
+
+const checkoutSchema = shippingSchema.merge(paymentObjectSchema).refine(data => {
     if (data.paymentMethod === 'card') {
-        return !!data.cardNumber && /^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2})[0-9]{12}|(?:2131|1800|35\d{3})\d{11})$/.test(data.cardNumber);
+        return !!data.cardNumber && /^(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2})[0-9]{12}|(?:2131|1800|35\d{3})\d{11})$/.test(data.cardNumber.replace(/\s/g,''));
     }
     return true;
 }, { message: "Invalid card number", path: ["cardNumber"] })
@@ -74,8 +76,6 @@ const paymentSchema = z.object({
     return true;
 }, { message: "Name on card is required", path: ["nameOnCard"] });
 
-
-const checkoutSchema = shippingSchema.merge(paymentSchema);
 
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
