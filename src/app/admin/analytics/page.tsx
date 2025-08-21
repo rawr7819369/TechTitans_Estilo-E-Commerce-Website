@@ -39,6 +39,7 @@ export default function AdminAnalyticsPage() {
     totalProducts: 0,
     totalCustomers: 0,
   });
+  const [dbProductCount, setDbProductCount] = useState(0);
   const [monthlySales, setMonthlySales] = useState<MonthlySales[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [recentCustomers, setRecentCustomers] = useState<User[]>([]);
@@ -62,6 +63,7 @@ export default function AdminAnalyticsPage() {
         const customers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
         setRecentCustomers(customers);
         setLowStockProducts(lowStockSnapshot);
+        setDbProductCount(productsSnapshot.size);
 
         // Process overall stats
         const totalRevenue = orders.reduce((acc, order) => acc + order.total, 0);
@@ -165,7 +167,7 @@ export default function AdminAnalyticsPage() {
                 <h1 className="text-2xl font-semibold">Dashboard</h1>
                 <p className="text-muted-foreground">Here's an overview of your store's performance.</p>
             </div>
-            {stats.totalProducts === 0 && !loading && (
+            {dbProductCount === 0 && !loading && (
                 <Button onClick={handleSeedDatabase} disabled={isSeeding}>
                     <Database className="mr-2 h-4 w-4" />
                     {isSeeding ? 'Seeding Database...' : 'Seed Database'}

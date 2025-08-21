@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter, addDoc, runTransaction } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter, addDoc, runTransaction, deleteDoc } from 'firebase/firestore';
 import type { Order, CartItem, User, Product } from './types';
 
 function toOrder(doc: any): Order {
@@ -47,7 +47,10 @@ export async function createOrder(
                 const productDoc = await transaction.get(productRef);
 
                 if (!productDoc.exists()) {
-                    throw new Error(`Product ${item.title} not found!`);
+                    // If product doesn't exist in DB, maybe it's a static one.
+                    // For now, we will throw error if trying to order a product not in DB.
+                    // A more robust solution might check static data, but that complicates inventory.
+                    throw new Error(`Product ${item.title} not found in database inventory!`);
                 }
 
                 const newStock = productDoc.data().stock - item.quantity;
@@ -59,13 +62,10 @@ export async function createOrder(
             }
         });
     } catch (e) {
-        // If stock update fails, we should ideally handle it,
-        // e.g., by cancelling the order or notifying an admin.
-        // For now, we'll log the error.
         console.error("Failed to update stock levels:", e);
-        // You might want to delete the order that was just created.
-        // await deleteDoc(orderRef);
-        // throw new Error("Could not update stock, order creation failed.");
+        // If stock update fails, delete the order that was just created to prevent inconsistency.
+        await deleteDoc(orderRef);
+        throw new Error("Could not update stock, order creation failed. Please try again.");
     }
 
 

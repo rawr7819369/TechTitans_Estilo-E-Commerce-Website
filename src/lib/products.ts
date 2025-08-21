@@ -4,8 +4,7 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, doc, getDoc, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import type { Product, Review } from './types';
-// Remove static products as we are moving to Firestore
-// import { products as staticProducts } from './data';
+import { products as staticProducts } from './data';
 
 // Helper function to convert Firestore doc to Product
 function toProduct(doc: any): Product {
@@ -33,7 +32,11 @@ function toProduct(doc: any): Product {
 
 export async function getAllProductsForAdmin(): Promise<Product[]> {
     const querySnapshot = await getDocs(query(collection(db, "products"), orderBy('createdAt', 'desc')));
-    return querySnapshot.docs.map(toProduct);
+    if (!querySnapshot.empty) {
+        return querySnapshot.docs.map(toProduct);
+    }
+    // Fallback to static data if firestore is empty
+    return staticProducts;
 }
 
 
@@ -45,7 +48,6 @@ export async function getProducts(options?: { limit?: number, category?: string,
         queryConstraints.push(where('category', '==', options.category));
     }
     
-    // By default, only fetch active products for the customer-facing site
     if (options?.onlyActive !== false) {
        queryConstraints.push(where('status', '==', 'Active'));
     }
@@ -54,23 +56,29 @@ export async function getProducts(options?: { limit?: number, category?: string,
         queryConstraints.push(limit(options.limit));
     }
     
-    // We can't order by createdAt if we have an inequality filter like `status != 'Archived'`
-    // So for now, we remove the ordering when filtering by status on the main products page.
-    // Or, we can just filter for 'Active' status.
-    
     productQuery = query(collection(db, "products"), ...queryConstraints);
-
 
     const querySnapshot = await getDocs(productQuery);
     
-    let products = querySnapshot.docs.map(toProduct);
+    if (!querySnapshot.empty) {
+        let products = querySnapshot.docs.map(toProduct);
+         if (options?.onlyActive) {
+            products = products.filter(p => p.status !== 'Archived');
+        }
+        return products;
+    }
 
-    // If no status filter was applied at the query level, filter here.
-    // This ensures old products without a `status` field are included.
+    // Fallback logic if firestore is empty
+    let products = staticProducts;
+    if (options?.category) {
+        products = products.filter(p => p.category === options.category);
+    }
     if (options?.onlyActive) {
         products = products.filter(p => p.status !== 'Archived');
     }
-    
+    if (options?.limit) {
+        products = products.slice(0, options.limit);
+    }
     return products;
 }
 
@@ -78,10 +86,12 @@ export async function getProduct(slug: string): Promise<Product | null> {
     const q = query(collection(db, "products"), where("slug", "==", slug), limit(1));
     const querySnapshot = await getDocs(q);
 
-    if (querySnapshot.empty) {
-        return null;
+    if (!querySnapshot.empty) {
+        return toProduct(querySnapshot.docs[0]);
     }
-    return toProduct(querySnapshot.docs[0]);
+    // Fallback to static data
+    const staticProduct = staticProducts.find(p => p.slug === slug);
+    return staticProduct || null;
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
@@ -90,9 +100,11 @@ export async function getProductById(id: string): Promise<Product | null> {
 
     if (docSnap.exists()) {
         return toProduct(docSnap);
-    } else {
-        return null;
     }
+    
+    // Fallback to static data
+    const staticProduct = staticProducts.find(p => p.id === id);
+    return staticProduct || null;
 }
 
 
@@ -109,5 +121,7 @@ export async function getLowStockProducts(threshold: number): Promise<Product[]>
         orderBy("stock", "asc")
     );
     const querySnapshot = await getDocs(q);
+    
+    // This query should only run against the live database, so no fallback is needed.
     return querySnapshot.docs.map(toProduct);
 }
