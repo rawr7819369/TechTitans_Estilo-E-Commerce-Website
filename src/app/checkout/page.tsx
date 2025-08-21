@@ -26,10 +26,13 @@ import {
 } from '@/components/ui/accordion';
 import { CreditCard, Lock, Truck, DollarSign } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createOrder } from '@/lib/orders';
 import { getCurrentUser } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import type { User } from '@/lib/types';
+
 
 const shippingSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -76,9 +79,13 @@ const checkoutSchema = shippingSchema.merge(paymentSchema);
 
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
+  
   const methods = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
@@ -87,19 +94,34 @@ export default function CheckoutPage() {
     }
   });
 
+  useEffect(() => {
+    const checkUser = async () => {
+        const currentUser = await getCurrentUser();
+        if (!currentUser) {
+            router.push('/login?redirect=/checkout');
+        } else {
+            setUser(currentUser);
+            // Pre-fill name if available
+            methods.setValue('name', currentUser.name);
+        }
+        setLoading(false);
+    }
+    checkUser();
+  }, [router, methods]);
+
+
   const onSubmit = async (data: z.infer<typeof checkoutSchema>) => {
     setIsSubmitting(true);
     try {
-        const user = await getCurrentUser();
         const orderId = await createOrder(cart, cartTotal, data, user);
         
         toast({
             title: "Order Placed!",
-            description: `Your order #${orderId} has been successfully placed.`,
+            description: `Your order #${orderId.substring(0,7)} has been successfully placed.`,
         });
 
         clearCart();
-        window.location.href = `/orders/confirmation?orderId=${orderId}`;
+        router.push(`/orders/confirmation?orderId=${orderId}`);
 
     } catch (error) {
         console.error("Failed to create order:", error);
@@ -113,6 +135,15 @@ export default function CheckoutPage() {
     }
   };
   
+  if (loading || !user) {
+    return (
+      <div className="container mx-auto text-center py-20">
+        <h1 className="text-2xl font-bold">Loading...</h1>
+        <p className="text-muted-foreground mt-2">Please wait while we prepare the checkout.</p>
+      </div>
+    );
+  }
+
   if (cart.length === 0 && !isSubmitting) {
     return (
         <div className="container mx-auto text-center py-20">

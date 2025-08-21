@@ -3,7 +3,7 @@
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
 import type { Review, User } from '@/lib/types';
-import { signIn, signOut, signUp } from '@/lib/auth';
+import { signIn, signOut, signUp, getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, addDoc, collection, deleteDoc, writeBatch } from 'firebase/firestore';
@@ -36,6 +36,12 @@ export async function loginAction(
 
   return { message: result.error || 'Login failed.', success: false };
 }
+
+export async function logoutAction() {
+  await signOut();
+  redirect('/');
+}
+
 
 export async function signupAction(
   prevState: AuthState,
@@ -72,6 +78,11 @@ export async function submitReviewAction(
 ): Promise<ReviewFormState> {
   const reviewText = formData.get('review') as string;
   const ratingStr = formData.get('rating') as string;
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return { message: 'You must be logged in to submit a review.', success: false };
+  }
 
   if (!reviewText || reviewText.trim().length < 10) {
     return { message: 'Review must be at least 10 characters long.', success: false, errorFields: ['review'] };
@@ -85,14 +96,11 @@ export async function submitReviewAction(
     const input: AnalyzeReviewSentimentInput = { reviewText };
     const sentiment = await analyzeReviewSentiment(input);
     
-    // In a real application, you would get the current logged in user
-    const currentUser: User = { id: 'user_123', name: 'New Reviewer', email: 'test@test.com', createdAt: new Date().toISOString()};
-
     const newReviewData = {
         productId,
-        userId: currentUser.id,
-        userName: currentUser.name,
-        userAvatar: `https://i.pravatar.cc/40?u=${currentUser.id}`,
+        userId: user.id,
+        userName: user.name,
+        userAvatar: `https://i.pravatar.cc/40?u=${user.id}`,
         rating: parseInt(ratingStr, 10),
         text: reviewText,
         createdAt: new Date().toISOString(),
@@ -198,9 +206,13 @@ export async function deleteProductAction(productId: string) {
 
 export async function seedDatabaseAction() {
   try {
-    const batch = writeBatch(db);
     const productsCollection = collection(db, 'products');
+    const existingProductsSnap = await getDocs(productsCollection);
+    if (!existingProductsSnap.empty) {
+      return { success: false, message: 'Database has already been seeded.' };
+    }
 
+    const batch = writeBatch(db);
     staticProducts.forEach((product) => {
       const docRef = doc(productsCollection, product.id);
       batch.set(docRef, product);

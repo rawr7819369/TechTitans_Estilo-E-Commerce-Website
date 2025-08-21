@@ -3,7 +3,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -21,14 +21,16 @@ import { Heart, Minus, Plus, ShoppingCart, Truck } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { useToast } from '@/hooks/use-toast';
-import type { Product, CartItem } from '@/lib/types';
+import type { Product, CartItem, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { getCurrentUser } from '@/lib/auth';
 
 interface ProductDetailsProps {
   product: Product;
 }
 
 export function ProductDetails({ product }: ProductDetailsProps) {
+  const [user, setUser] = useState<User | null>(null);
   const { addToCart } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { toast } = useToast();
@@ -36,10 +38,27 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState<string | null>(product.colors[0] || null);
   const [selectedSize, setSelectedSize] = useState<string | null>(product.sizes[0] || null);
+  
+  useEffect(() => {
+    const fetchUser = async () => {
+      const currentUser = await getCurrentUser();
+      setUser(currentUser);
+    };
+    fetchUser();
+  }, []);
+
 
   const isInWishlist = wishlist.some((item) => item.id === product.id);
 
   const handleAddToCart = () => {
+     if (!user) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to add items to your cart.",
+        variant: 'destructive',
+      });
+      return;
+    }
     if (!selectedColor) {
       toast({ title: 'Please select a color.', variant: 'destructive' });
       return;
@@ -67,6 +86,15 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   };
 
   const handleWishlistToggle = () => {
+     if (!user) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to manage your wishlist.",
+        variant: 'destructive',
+      });
+      return;
+    }
+
     if (isInWishlist) {
       removeFromWishlist(product.id);
       toast({
@@ -197,5 +225,3 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     </div>
   );
 }
-
-    

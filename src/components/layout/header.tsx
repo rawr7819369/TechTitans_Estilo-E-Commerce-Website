@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -17,12 +18,14 @@ import {
   Heart,
   ShoppingCart,
   User,
+  LogOut,
 } from 'lucide-react';
-import { getCurrentUser, signOut } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 import { useEffect, useState } from 'react';
 import type { User as UserType } from '@/lib/types';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
+import { logoutAction } from '@/app/actions';
 
 
 const navLinks = [
@@ -60,10 +63,20 @@ function UserNav({ user }: { user: UserType }) {
          <DropdownMenuItem asChild>
             <Link href="/wishlist">Wishlist</Link>
         </DropdownMenuItem>
+        {user.role === 'admin' && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin">Admin Dashboard</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => signOut()}>
-          Log out
-        </DropdownMenuItem>
+        <form action={logoutAction}>
+          <DropdownMenuItem asChild>
+            <button type="submit" className="w-full text-left flex items-center">
+              <LogOut className="mr-2 h-4 w-4" />
+              Log out
+            </button>
+          </DropdownMenuItem>
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -71,17 +84,25 @@ function UserNav({ user }: { user: UserType }) {
 
 export function Header() {
   const [user, setUser] = useState<UserType | null>(null);
+  const [loading, setLoading] = useState(true);
   const { cart } = useCart();
   const { wishlist } = useWishlist();
-  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
     async function fetchUser() {
+        setLoading(true);
         const currentUser = await getCurrentUser();
         setUser(currentUser);
+        setLoading(false);
     }
     fetchUser();
+    
+    // Listen for storage changes to update user state across tabs
+    const handleStorageChange = () => fetchUser();
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
 
@@ -111,19 +132,21 @@ export function Header() {
             <Search className="h-5 w-5" />
             <span className="sr-only">Search</span>
           </Button>
-
-          {user ? (
-            <UserNav user={user} />
-          ) : (
-            <Button asChild variant="ghost" size="sm">
-                <Link href="/login">Login</Link>
-            </Button>
+          
+          {!loading && (
+            user ? (
+              <UserNav user={user} />
+            ) : (
+              <Button asChild variant="ghost" size="sm">
+                  <Link href="/login">Login</Link>
+              </Button>
+            )
           )}
 
           <Link href="/wishlist">
             <Button variant="ghost" size="icon" className="relative">
                 <Heart className="h-5 w-5" />
-                 {isClient && wishlist.length > 0 && (
+                 {wishlist.length > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                   {wishlist.length}
                 </span>
@@ -135,7 +158,7 @@ export function Header() {
           <Link href="/cart">
             <Button variant="ghost" size="icon" className="relative">
               <ShoppingCart className="h-5 w-5" />
-               {isClient && cart.length > 0 && (
+               {cart.length > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                   {cart.reduce((count, item) => count + item.quantity, 0)}
                 </span>

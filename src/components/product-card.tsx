@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, ShoppingCart } from 'lucide-react';
-import type { Product, CartItem } from '@/lib/types';
+import type { Product, CartItem, User } from '@/lib/types';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { StarRating } from './star-rating';
@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
+import { getCurrentUser } from '@/lib/auth';
 
 interface ProductCardProps {
   product: Product;
@@ -19,14 +21,30 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, className }: ProductCardProps) {
+  const [user, setUser] = useState<User | null>(null);
   const { addToCart } = useCart();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { toast } = useToast();
 
+  useEffect(() => {
+    const fetchUser = async () => {
+      const currentUser = await getCurrentUser();
+      setUser(currentUser);
+    };
+    fetchUser();
+  }, []);
+
   const isInWishlist = wishlist.some((item) => item.id === product.id);
 
   const handleAddToCart = () => {
-    // For product card, we add a default size and color
+    if (!user) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to add items to your cart.",
+        variant: 'destructive',
+      });
+      return;
+    }
     const item: CartItem = {
       productId: product.id,
       title: product.title,
@@ -45,6 +63,15 @@ export function ProductCard({ product, className }: ProductCardProps) {
   };
 
   const handleWishlistToggle = () => {
+    if (!user) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to manage your wishlist.",
+        variant: 'destructive',
+      });
+      return;
+    }
+
     if (isInWishlist) {
       removeFromWishlist(product.id);
       toast({
@@ -106,5 +133,3 @@ export function ProductCard({ product, className }: ProductCardProps) {
     </Card>
   );
 }
-
-    
