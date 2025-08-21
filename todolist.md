@@ -36,6 +36,7 @@
 
 ### 6. Customer Support/Contact
 - [x] Ways for customers to contact support (e.g., contact form).
+- [x] FAQs Page.
 
 ### 7. Review & Rating System
 - [x] Customers can submit reviews and ratings for purchased products.

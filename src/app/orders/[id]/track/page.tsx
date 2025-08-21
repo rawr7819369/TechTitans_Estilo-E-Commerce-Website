@@ -22,7 +22,7 @@ export default function TrackOrderPage({ params }: { params: { id: string } }) {
     <div className="container mx-auto max-w-2xl px-4 py-12">
       <div className="text-center mb-10">
         <h1 className="text-3xl font-headline font-bold text-foreground">Track Your Order</h1>
-        <p className="mt-2 text-muted-foreground">Order ID: #{params.id}</p>
+        <p className="mt-2 text-muted-foreground">Order ID: #{params.id.substring(0,7)}</p>
       </div>
       
       <Card>
@@ -72,6 +72,3 @@ export default function TrackOrderPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-
-    
