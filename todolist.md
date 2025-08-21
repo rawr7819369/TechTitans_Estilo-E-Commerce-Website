@@ -68,7 +68,7 @@
 
 ### 5. User Management
 - [x] Manage customer accounts (view, edit, suspend).
-- [x] Manage admin accounts (view, add, edit, delete).
+- [ ] Manage admin accounts (view, add, edit, delete).
 
 ### 6. Sales & Analytics Reports
 - [x] Access sales data and revenue.
@@ -83,7 +83,7 @@
 - [x] Manage platform-wide settings (currency, shipping options, payment options).
 
 ### 9. Notification Management
-- [x] Configure and send automated notifications (e.g., order confirmation emails).
+- [ ] Configure and send automated notifications (e.g., order confirmation emails).
 
 ### 10. Audit Trail
 - [ ] Track admin activities (log of changes, security monitoring).
