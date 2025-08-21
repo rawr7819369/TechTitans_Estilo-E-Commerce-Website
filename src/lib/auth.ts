@@ -29,8 +29,7 @@ export async function getCurrentUser(): Promise<User | null> {
 
         return user;
     } catch (e) {
-        // If cookie parsing fails, invalidate it.
-        cookies().delete(SESSION_COOKIE_NAME);
+        // If cookie parsing fails, return null. The cookie will be overwritten on next login.
         return null;
     }
 }
