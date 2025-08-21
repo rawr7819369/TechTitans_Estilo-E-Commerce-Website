@@ -38,9 +38,11 @@ const navLinks = [
 
 function UserNav({ user }: { user: import('@/lib/types').User }) {
   const router = useRouter();
+  const { setUser } = useAuth();
 
   const handleLogout = async () => {
     await signOut();
+    setUser(null);
     router.refresh();
     router.push('/');
   }

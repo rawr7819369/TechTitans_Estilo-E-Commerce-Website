@@ -13,6 +13,7 @@ import { signIn } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address."),
@@ -23,6 +24,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { setUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,12 +42,12 @@ export default function LoginPage() {
     
     const result = await signIn(values.email, values.password);
 
-    if (result.success) {
+    if (result.success && result.user) {
+      setUser(result.user);
       toast({
         title: "Login Successful",
         description: "Welcome back!",
       });
-      // Refresh the page to update the header state
       router.refresh();
       const redirectTo = result.user?.role === 'admin' ? '/admin' : searchParams.get('redirect') || '/';
       router.push(redirectTo);
