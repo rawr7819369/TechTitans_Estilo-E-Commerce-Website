@@ -15,19 +15,27 @@ const SESSION_COOKIE_NAME = 'user_session';
 export async function getCurrentUser(): Promise<User | null> {
     const sessionCookie = cookies().get(SESSION_COOKIE_NAME);
     if (!sessionCookie) return null;
+    
+    let user: User | null = null;
     try {
-        const user = JSON.parse(sessionCookie.value) as User;
-        
+        user = JSON.parse(sessionCookie.value) as User;
+    } catch (e) {
+        // Corrupted cookie
+        return null;
+    }
+
+    try {
         // This ensures if user data changes (like role), it's reflected.
         const userDoc = await getDoc(doc(db, "users", user.id));
         if (userDoc.exists()) {
              return userDoc.data() as User;
         }
-
+        // If doc doesn't exist, something is wrong, but we can still return the cookie user
         return user;
     } catch (e) {
-        // If cookie parsing fails, return null. The cookie will be overwritten on next login.
-        return null;
+        console.error("Firestore permission error in getCurrentUser, falling back to cookie data.", e);
+        // Fallback to the user data from the cookie if firestore is inaccessible
+        return user;
     }
 }
 

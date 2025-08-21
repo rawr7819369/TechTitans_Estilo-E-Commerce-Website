@@ -33,10 +33,6 @@ function toProduct(doc: any): Product {
 }
 
 export async function getAllProductsForAdmin(): Promise<Product[]> {
-    const user = await getCurrentUser();
-    if (!user) {
-        return staticProducts;
-    }
     try {
         const querySnapshot = await getDocs(query(collection(db, "products"), orderBy('createdAt', 'desc')));
         if (!querySnapshot.empty) {
@@ -44,28 +40,13 @@ export async function getAllProductsForAdmin(): Promise<Product[]> {
         }
     } catch (e) {
         console.error("Firestore permission error in getAllProductsForAdmin, falling back to static data.", e);
+        return staticProducts; // Fallback
     }
-    return staticProducts;
+    return staticProducts; // Fallback if DB is empty
 }
 
 
 export async function getProducts(options?: { limit?: number, category?: string, onlyActive?: boolean }): Promise<Product[]> {
-    const user = await getCurrentUser();
-    if (!user) {
-         // If no user, immediately return static data to avoid permission errors
-        let products = staticProducts;
-        if (options?.category) {
-            products = products.filter(p => p.category === options.category);
-        }
-        if (options?.onlyActive) {
-            products = products.filter(p => p.status !== 'Archived');
-        }
-        if (options?.limit) {
-            products = products.slice(0, options.limit);
-        }
-        return products;
-    }
-
     try {
         let productQuery = query(collection(db, "products"));
 
@@ -75,7 +56,7 @@ export async function getProducts(options?: { limit?: number, category?: string,
         }
         
         if (options?.onlyActive !== false) {
-        queryConstraints.push(where('status', '==', 'Active'));
+            queryConstraints.push(where('status', '==', 'Active'));
         }
 
         if (options?.limit) {
@@ -97,7 +78,7 @@ export async function getProducts(options?: { limit?: number, category?: string,
         console.error("Firestore permission error in getProducts, falling back to static data.", e);
     }
 
-    // Fallback logic if firestore is empty or inaccessible
+    // Fallback logic
     let products = staticProducts;
     if (options?.category) {
         products = products.filter(p => p.category === options.category);
@@ -112,37 +93,32 @@ export async function getProducts(options?: { limit?: number, category?: string,
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
-    const user = await getCurrentUser();
-    if (user) {
-        try {
-            const q = query(collection(db, "products"), where("slug", "==", slug), limit(1));
-            const querySnapshot = await getDocs(q);
+    try {
+        const q = query(collection(db, "products"), where("slug", "==", slug), limit(1));
+        const querySnapshot = await getDocs(q);
 
-            if (!querySnapshot.empty) {
-                return toProduct(querySnapshot.docs[0]);
-            }
-        } catch (e) {
-             console.error(`Firestore permission error getting product by slug ${slug}, falling back to static.`, e);
+        if (!querySnapshot.empty) {
+            return toProduct(querySnapshot.docs[0]);
         }
+    } catch (e) {
+         console.error(`Firestore permission error getting product by slug ${slug}, falling back to static.`, e);
     }
+    
     // Fallback to static data
     const staticProduct = staticProducts.find(p => p.slug === slug);
     return staticProduct || null;
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
-    const user = await getCurrentUser();
-    if (user) {
-        try {
-            const docRef = doc(db, 'products', id);
-            const docSnap = await getDoc(docRef);
+    try {
+        const docRef = doc(db, 'products', id);
+        const docSnap = await getDoc(docRef);
 
-            if (docSnap.exists()) {
-                return toProduct(docSnap);
-            }
-        } catch(e) {
-            console.error(`Firestore permission error getting product by ID ${id}, falling back to static.`, e);
+        if (docSnap.exists()) {
+            return toProduct(docSnap);
         }
+    } catch(e) {
+        console.error(`Firestore permission error getting product by ID ${id}, falling back to static.`, e);
     }
     
     // Fallback to static data
