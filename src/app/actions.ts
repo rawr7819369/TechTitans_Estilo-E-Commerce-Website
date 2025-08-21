@@ -3,13 +3,13 @@
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
 import type { Review, User } from '@/lib/types';
-import { signIn, signOut } from '@/lib/auth';
+import { signIn, signOut, signUp } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, addDoc, collection, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, addDoc, collection, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Product } from '@/lib/types';
-import { products as staticProducts, reviews as staticReviews, orders as staticOrders } from '@/lib/data';
+import { products as staticProducts } from '@/lib/data';
 
 
 export interface AuthState {
@@ -48,12 +48,14 @@ export async function signupAction(
   if (!name || !email || !password) {
     return { message: 'All fields are required.', success: false };
   }
-
-  // Note: In a real app, you would call your auth service here.
-  // We'll simulate a successful signup.
-  console.log('Simulating signup for:', { name, email });
   
-  return { message: "Sign up successful! You can now log in.", success: true };
+  const result = await signUp(name, email, password);
+
+  if (result.success) {
+    return { message: "Sign up successful! You can now log in.", success: true };
+  }
+  
+  return { message: result.error || 'An unknown error occurred.', success: false };
 }
 
 export interface ReviewFormState {
@@ -192,4 +194,24 @@ export async function deleteProductAction(productId: string) {
         console.error("Error deleting product:", error);
         return { success: false, message: 'Failed to delete product.' };
     }
+}
+
+export async function seedDatabaseAction() {
+  try {
+    const batch = writeBatch(db);
+    const productsCollection = collection(db, 'products');
+
+    staticProducts.forEach((product) => {
+      const docRef = doc(productsCollection, product.id);
+      batch.set(docRef, product);
+    });
+
+    await batch.commit();
+    revalidatePath('/admin/products');
+    revalidatePath('/products');
+    return { success: true, message: 'Database seeded successfully with all products.' };
+  } catch (error) {
+    console.error("Error seeding database:", error);
+    return { success: false, message: 'Failed to seed database.' };
+  }
 }

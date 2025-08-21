@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { DollarSign, Package, ShoppingCart, Users, TrendingUp, UserPlus, FileText, AlertTriangle } from "lucide-react";
+import { DollarSign, Package, ShoppingCart, Users, TrendingUp, UserPlus, FileText, AlertTriangle, Database } from "lucide-react";
 import { db } from '@/lib/firebase';
 import { collection, getDocs, orderBy, query, limit, where } from 'firebase/firestore';
 import type { Order, Product, User } from '@/lib/types';
@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { getLowStockProducts } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { seedDatabaseAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
 
 interface MonthlySales {
   name: string;
@@ -42,6 +44,8 @@ export default function AdminAnalyticsPage() {
   const [recentCustomers, setRecentCustomers] = useState<User[]>([]);
   const [lowStockProducts, setLowStockProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSeeding, setIsSeeding] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -118,6 +122,26 @@ export default function AdminAnalyticsPage() {
 
     fetchData();
   }, []);
+
+  const handleSeedDatabase = async () => {
+    setIsSeeding(true);
+    const result = await seedDatabaseAction();
+    if (result.success) {
+      toast({
+        title: "Database Seeded!",
+        description: result.message,
+      });
+      // Refresh data after seeding
+      window.location.reload();
+    } else {
+      toast({
+        title: "Seeding Failed",
+        description: result.message,
+        variant: 'destructive',
+      });
+    }
+    setIsSeeding(false);
+  }
   
   const StatCard = ({ title, value, icon: Icon, isLoading, format = "number" }: { title: string, value: number, icon: React.ElementType, isLoading: boolean, format?: "number" | "currency" }) => {
       const formattedValue = format === 'currency' ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value.toLocaleString();
@@ -136,9 +160,17 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-       <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-muted-foreground">Here's an overview of your store's performance.</p>
+       <div className="flex justify-between items-start">
+            <div>
+                <h1 className="text-2xl font-semibold">Dashboard</h1>
+                <p className="text-muted-foreground">Here's an overview of your store's performance.</p>
+            </div>
+            {stats.totalProducts === 0 && !loading && (
+                <Button onClick={handleSeedDatabase} disabled={isSeeding}>
+                    <Database className="mr-2 h-4 w-4" />
+                    {isSeeding ? 'Seeding Database...' : 'Seed Database'}
+                </Button>
+            )}
        </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -189,7 +221,7 @@ export default function AdminAnalyticsPage() {
                                 </div>
                             ))}
                         </div>
-                    ) : (
+                    ) : topProducts.length > 0 ? (
                         <Table>
                              <TableHeader>
                                 <TableRow>
@@ -214,6 +246,11 @@ export default function AdminAnalyticsPage() {
                             ))}
                             </TableBody>
                         </Table>
+                    ) : (
+                         <div className="text-center py-10 text-muted-foreground">
+                            <FileText className="mx-auto h-12 w-12" />
+                            <p className="mt-4">No sales data yet.</p>
+                        </div>
                     )}
                 </CardContent>
             </Card>
@@ -315,7 +352,7 @@ export default function AdminAnalyticsPage() {
                                 ))}
                             </TableBody>
                         </Table>
-                    ) : (
+                    ) : recentCustomers.length > 0 ? (
                          <Table>
                              <TableHeader>
                                 <TableRow>
@@ -343,6 +380,11 @@ export default function AdminAnalyticsPage() {
                             ))}
                             </TableBody>
                         </Table>
+                    ) : (
+                        <div className="text-center py-10 text-muted-foreground">
+                            <Users className="mx-auto h-12 w-12" />
+                            <p className="mt-4">No customers have signed up yet.</p>
+                        </div>
                     )}
                 </CardContent>
              </Card>

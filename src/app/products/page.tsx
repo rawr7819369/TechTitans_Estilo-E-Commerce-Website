@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProductCard } from "@/components/product-card";
 import {
@@ -18,16 +18,30 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { XIcon } from 'lucide-react';
-import { products } from '@/lib/data';
 import type { Product } from '@/lib/types';
 import { useRouter, usePathname } from 'next/navigation';
+import { getProducts } from '@/lib/products';
+import { Skeleton } from '@/components/ui/skeleton';
 
+function ProductCardSkeleton() {
+    return (
+        <div className="space-y-2">
+            <Skeleton className="h-[400px] w-full" />
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-6 w-1/4" />
+        </div>
+    )
+}
 
 function ProductsContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  
   // Get initial filter values from URL
   const initialCategory = searchParams.get('category');
   const initialSearch = searchParams.get('q');
@@ -38,8 +52,18 @@ function ProductsContent() {
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState('newest');
 
-  const uniqueCategories = useMemo(() => [...new Set(products.map(p => p.category))], []);
-  const uniqueSizes = useMemo(() => [...new Set(products.flatMap(p => p.sizes))], []);
+  useEffect(() => {
+    async function fetchProducts() {
+        setLoading(true);
+        const fetchedProducts = await getProducts({ onlyActive: true });
+        setProducts(fetchedProducts);
+        setLoading(false);
+    }
+    fetchProducts();
+  }, [])
+
+  const uniqueCategories = useMemo(() => [...new Set(products.map(p => p.category))], [products]);
+  const uniqueSizes = useMemo(() => [...new Set(products.flatMap(p => p.sizes))], [products]);
 
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = products;
@@ -83,7 +107,7 @@ function ProductsContent() {
     }
 
     return filtered;
-  }, [searchTerm, selectedCategories, priceRange, selectedSizes, sortBy]);
+  }, [products, searchTerm, selectedCategories, priceRange, selectedSizes, sortBy]);
 
 
   const resetFilters = () => {
@@ -195,7 +219,9 @@ function ProductsContent() {
 
           <main className="lg:col-span-3">
             <div className="flex items-center justify-between mb-8">
-              <p className="text-sm text-muted-foreground">{filteredAndSortedProducts.length} products</p>
+              <p className="text-sm text-muted-foreground">
+                {loading ? <Skeleton className="h-4 w-24" /> : `${filteredAndSortedProducts.length} products`}
+              </p>
               <Select onValueChange={setSortBy} value={sortBy}>
                 <SelectTrigger className="w-[180px]">
                   <SelectValue placeholder="Sort by" />
@@ -211,7 +237,11 @@ function ProductsContent() {
             
             <Separator className="mb-8" />
             
-            {filteredAndSortedProducts.length > 0 ? (
+            {loading ? (
+                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
+                    {Array.from({length: 6}).map((_, i) => <ProductCardSkeleton key={i} />)}
+                </div>
+            ) : filteredAndSortedProducts.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
                 {filteredAndSortedProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
@@ -220,7 +250,7 @@ function ProductsContent() {
             ) : (
                 <div className="text-center py-16">
                     <h3 className="text-xl font-semibold">No Products Found</h3>
-                    <p className="text-muted-foreground mt-2">Try adjusting your filters.</p>
+                    <p className="text-muted-foreground mt-2">Try adjusting your filters or seeding the database from the admin dashboard.</p>
                 </div>
             )}
           </main>
