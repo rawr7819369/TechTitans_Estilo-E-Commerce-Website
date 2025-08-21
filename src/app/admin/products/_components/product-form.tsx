@@ -15,10 +15,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useFormStatus } from 'react-dom';
 import { createProductAction, updateProductAction } from '@/app/actions';
 import type { Product } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
 const productSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters."),
@@ -30,18 +31,12 @@ const productSchema = z.object({
   status: z.enum(['Active', 'Archived']),
 });
 
-function SubmitButton({ isEditMode }: { isEditMode: boolean }) {
-    const { pending } = useFormStatus();
-    return (
-      <Button type="submit" disabled={pending}>
-        {pending ? (isEditMode ? 'Updating Product...' : 'Creating Product...') : (isEditMode ? 'Update Product' : 'Create Product')}
-      </Button>
-    );
-}
-
 export function ProductForm({ product }: { product?: Product }) {
   const isEditMode = !!product;
   const router = useRouter();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -55,37 +50,67 @@ export function ProductForm({ product }: { product?: Product }) {
     },
   });
 
-  const action = isEditMode
-    ? updateProductAction.bind(null, product.id)
-    : createProductAction;
+  const onSubmit = async (values: z.infer<typeof productSchema>) => {
+    setLoading(true);
+    const formData = new FormData();
+    Object.entries(values).forEach(([key, value]) => {
+      formData.append(key, String(value));
+    });
+
+    const action = isEditMode
+        ? updateProductAction.bind(null, product.id)
+        : createProductAction;
+    
+    const result = await action(formData);
+
+    if (result.success) {
+        toast({
+            title: isEditMode ? "Product Updated" : "Product Created",
+            description: result.message,
+        });
+        router.push('/admin/products');
+        router.refresh();
+    } else {
+        toast({
+            title: "Error",
+            description: result.message,
+            variant: "destructive",
+        });
+    }
+    setLoading(false);
+  }
   
   return (
-    <form action={action} className="space-y-6">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
             <Label htmlFor="title">Product Title</Label>
-            <Input id="title" name="title" defaultValue={product?.title} />
+            <Input id="title" {...form.register('title')} />
+            {form.formState.errors.title && <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>}
         </div>
         <div className="space-y-2">
             <Label htmlFor="price">Price</Label>
-            <Input id="price" name="price" type="number" step="0.01" defaultValue={product?.price}/>
+            <Input id="price" type="number" step="0.01" {...form.register('price')} />
+            {form.formState.errors.price && <p className="text-sm text-destructive">{form.formState.errors.price.message}</p>}
         </div>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="description">Description</Label>
-        <Textarea id="description" name="description" rows={5} defaultValue={product?.description} />
+        <Textarea id="description" rows={5} {...form.register('description')} />
+        {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
       </div>
 
        <div className="space-y-2">
         <Label htmlFor="specs">Specifications</Label>
-        <Textarea id="specs" name="specs" rows={3} defaultValue={product?.specs} />
+        <Textarea id="specs" rows={3} {...form.register('specs')} />
+        {form.formState.errors.specs && <p className="text-sm text-destructive">{form.formState.errors.specs.message}</p>}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
-           <Select name="category" defaultValue={product?.category || 'Men'}>
+           <Select name="category" defaultValue={form.getValues('category')} onValueChange={(value) => form.setValue('category', value as 'Men' | 'Women' | 'Kids')}>
               <SelectTrigger>
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
@@ -95,14 +120,16 @@ export function ProductForm({ product }: { product?: Product }) {
                 <SelectItem value="Kids">Kids</SelectItem>
               </SelectContent>
             </Select>
+            {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
         </div>
          <div className="space-y-2">
           <Label htmlFor="stock">Stock</Label>
-          <Input id="stock" name="stock" type="number" defaultValue={product?.stock} />
+          <Input id="stock" type="number" {...form.register('stock')} />
+          {form.formState.errors.stock && <p className="text-sm text-destructive">{form.formState.errors.stock.message}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
-          <Select name="status" defaultValue={product?.status || 'Active'}>
+          <Select name="status" defaultValue={form.getValues('status')} onValueChange={(value) => form.setValue('status', value as 'Active' | 'Archived')}>
             <SelectTrigger>
               <SelectValue placeholder="Select status" />
             </SelectTrigger>
@@ -111,12 +138,15 @@ export function ProductForm({ product }: { product?: Product }) {
               <SelectItem value="Archived">Archived</SelectItem>
             </SelectContent>
           </Select>
+           {form.formState.errors.status && <p className="text-sm text-destructive">{form.formState.errors.status.message}</p>}
         </div>
       </div>
       
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
-        <SubmitButton isEditMode={isEditMode} />
+        <Button type="submit" disabled={loading}>
+            {loading ? (isEditMode ? 'Updating...' : 'Creating...') : (isEditMode ? 'Update Product' : 'Create Product')}
+        </Button>
       </div>
     </form>
   );

@@ -3,8 +3,7 @@
 
 import { analyzeReviewSentiment, type AnalyzeReviewSentimentInput } from '@/ai/flows/review-sentiment-analysis';
 import type { Review, User } from '@/lib/types';
-import { signIn, signOut, signUp, getCurrentUser } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { signUp, getCurrentUser } from '@/lib/auth';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, addDoc, collection, deleteDoc, writeBatch, getDocs } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
@@ -16,35 +15,6 @@ export interface AuthState {
   message: string | null;
   success: boolean;
 }
-
-export async function loginAction(
-  prevState: AuthState,
-  formData: FormData
-): Promise<AuthState> {
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
-
-  if (!email || !password) {
-    return { message: 'Email and password are required.', success: false };
-  }
-
-  const result = await signIn(email, password);
-
-  if (result.success) {
-    // Redirect is handled by the signIn function via cookies,
-    // but revalidation helps ensure data is fresh.
-    revalidatePath('/', 'layout');
-    redirect(result.user?.role === 'admin' ? '/admin' : '/');
-  }
-
-  return { message: result.error || 'Login failed.', success: false };
-}
-
-export async function logoutAction() {
-  await signOut();
-  revalidatePath('/', 'layout');
-}
-
 
 export async function signupAction(
   prevState: AuthState,
@@ -141,16 +111,24 @@ export async function updateOrderStatusAction(orderId: string, status: 'Processi
 }
 
 export async function createProductAction(formData: FormData) {
+    const title = formData.get('title') as string;
+    const description = formData.get('description') as string;
+    const price = formData.get('price') as string;
+    const stock = formData.get('stock') as string;
+    const category = formData.get('category') as 'Men' | 'Women' | 'Kids';
+    const specs = formData.get('specs') as string;
+    const status = formData.get('status') as 'Active' | 'Archived';
+    
     try {
         const newProductData = {
-            title: formData.get('title') as string,
-            slug: (formData.get('title') as string).toLowerCase().replace(/\s+/g, '-'),
-            description: formData.get('description') as string,
-            price: parseFloat(formData.get('price') as string),
-            category: formData.get('category') as 'Men' | 'Women' | 'Kids',
-            stock: parseInt(formData.get('stock') as string, 10),
-            specs: formData.get('specs') as string,
-            status: formData.get('status') as 'Active' | 'Archived',
+            title,
+            slug: title.toLowerCase().replace(/\s+/g, '-'),
+            description,
+            price: parseFloat(price),
+            category,
+            stock: parseInt(stock, 10),
+            specs,
+            status,
             images: ['/products/placeholder.png'], // Placeholder
             sizes: ['S', 'M', 'L', 'XL', 'XXL'], // Placeholder
             colors: ['Black', 'White'], // Placeholder
@@ -163,18 +141,20 @@ export async function createProductAction(formData: FormData) {
         await addDoc(collection(db, 'products'), newProductData);
         revalidatePath('/admin/products');
         revalidatePath('/products');
+        return { success: true, message: 'Product created successfully.' };
     } catch (error) {
         console.error("Error creating product:", error);
         return { success: false, message: 'Failed to create product.' };
     }
-    redirect('/admin/products');
 }
 
 export async function updateProductAction(productId: string, formData: FormData) {
+    const title = formData.get('title') as string;
+
     try {
         const updatedProduct = {
-            title: formData.get('title') as string,
-            slug: (formData.get('title') as string).toLowerCase().replace(/\s+/g, '-'),
+            title,
+            slug: title.toLowerCase().replace(/\s+/g, '-'),
             description: formData.get('description') as string,
             price: parseFloat(formData.get('price') as string),
             category: formData.get('category') as 'Men' | 'Women' | 'Kids',
@@ -187,12 +167,12 @@ export async function updateProductAction(productId: string, formData: FormData)
         await updateDoc(productRef, updatedProduct);
         revalidatePath('/admin/products');
         revalidatePath(`/products/${updatedProduct.slug}`);
+        return { success: true, message: 'Product updated successfully.' };
 
     } catch (error) {
         console.error("Error updating product:", error);
         return { success: false, message: 'Failed to update product.' };
     }
-    redirect('/admin/products');
 }
 
 export async function deleteProductAction(productId: string) {
@@ -217,7 +197,7 @@ export async function seedDatabaseAction() {
 
     const batch = writeBatch(db);
     staticProducts.forEach((product) => {
-      const docRef = doc(productsCollection, product.id);
+      const docRef = doc(productsCollection); // Let firestore generate ID
       batch.set(docRef, product);
     });
 

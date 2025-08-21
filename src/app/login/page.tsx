@@ -1,25 +1,59 @@
+
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { loginAction } from '@/app/actions';
+import { signIn } from '@/lib/auth';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? 'Signing in...' : 'Sign In'}
-    </Button>
-  );
-}
+const loginSchema = z.object({
+  email: z.string().email("Invalid email address."),
+  password: z.string().min(1, "Password is required."),
+});
 
 export default function LoginPage() {
-  const [state, formAction] = useActionState(loginAction, { message: null, success: false });
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (values: z.infer<typeof loginSchema>) => {
+    setLoading(true);
+    setError(null);
+    
+    const result = await signIn(values.email, values.password);
+
+    if (result.success) {
+      toast({
+        title: "Login Successful",
+        description: "Welcome back!",
+      });
+      // Refresh the page to update the header state
+      router.refresh();
+      const redirectTo = result.user?.role === 'admin' ? '/admin' : searchParams.get('redirect') || '/';
+      router.push(redirectTo);
+    } else {
+      setError(result.error || 'An unknown error occurred.');
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center bg-background p-4">
@@ -28,22 +62,26 @@ export default function LoginPage() {
           <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
           <CardDescription>Enter your credentials to access your account.</CardDescription>
         </CardHeader>
-        <form action={formAction}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+                    <Input id="email" type="email" placeholder="m@example.com" {...form.register('email')} />
+                     {form.formState.errors.email && <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>}
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
-                    <Input id="password" name="password" type="password" required />
+                    <Input id="password" type="password" {...form.register('password')} />
+                     {form.formState.errors.password && <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>}
                 </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-                {state.message && !state.success && (
-                    <p className="text-sm text-destructive">{state.message}</p>
+                {error && (
+                    <p className="text-sm text-destructive">{error}</p>
                 )}
-                <SubmitButton />
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? 'Signing in...' : 'Sign In'}
+                </Button>
                 <p className="text-sm text-center text-muted-foreground">
                     Don't have an account?{' '}
                     <Link href="/signup" className="font-medium text-primary hover:underline">

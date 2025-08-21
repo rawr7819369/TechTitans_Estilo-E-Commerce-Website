@@ -22,9 +22,10 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
-import { logoutAction } from '@/app/actions';
+import { signOut } from '@/lib/auth';
 import { Skeleton } from '../ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 
 
 const navLinks = [
@@ -36,6 +37,14 @@ const navLinks = [
 ];
 
 function UserNav({ user }: { user: import('@/lib/types').User }) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await signOut();
+    router.refresh();
+    router.push('/');
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,14 +77,10 @@ function UserNav({ user }: { user: import('@/lib/types').User }) {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <form action={logoutAction}>
-          <DropdownMenuItem asChild>
-            <button type="submit" className="w-full text-left flex items-center">
+          <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />
               Log out
-            </button>
           </DropdownMenuItem>
-        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   );

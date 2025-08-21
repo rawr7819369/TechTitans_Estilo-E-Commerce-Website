@@ -5,13 +5,10 @@ import { auth, db } from './firebase';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  onAuthStateChanged,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from "firebase/firestore"; 
 import type { User } from './types';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 
 const SESSION_COOKIE_NAME = 'user_session';
 
@@ -67,7 +64,6 @@ export async function signIn(email: string, password: string): Promise<{ success
 
 export async function signOut(): Promise<void> {
   cookies().delete(SESSION_COOKIE_NAME);
-  redirect('/login');
 }
 
 export async function signUp(name: string, email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> {
