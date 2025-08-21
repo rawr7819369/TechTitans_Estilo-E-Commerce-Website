@@ -6,7 +6,7 @@ import type { Review, User } from '@/lib/types';
 import { signIn, signOut, signUp, getCurrentUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, updateDoc, addDoc, collection, deleteDoc, writeBatch } from 'firebase/firestore';
+import { doc, updateDoc, addDoc, collection, deleteDoc, writeBatch, getDocs } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { Product } from '@/lib/types';
 import { products as staticProducts } from '@/lib/data';
@@ -31,6 +31,7 @@ export async function loginAction(
   const result = await signIn(email, password);
 
   if (result.success) {
+    revalidatePath('/');
     redirect(result.user?.role === 'admin' ? '/admin' : '/');
   }
 
@@ -39,7 +40,7 @@ export async function loginAction(
 
 export async function logoutAction() {
   await signOut();
-  redirect('/');
+  revalidatePath('/');
 }
 
 

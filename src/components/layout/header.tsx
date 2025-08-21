@@ -26,6 +26,7 @@ import type { User as UserType } from '@/lib/types';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { logoutAction } from '@/app/actions';
+import { Skeleton } from '../ui/skeleton';
 
 
 const navLinks = [
@@ -90,20 +91,40 @@ export function Header() {
 
   useEffect(() => {
     async function fetchUser() {
-        setLoading(true);
+        // No need to set loading to true here, it starts as true
         const currentUser = await getCurrentUser();
         setUser(currentUser);
         setLoading(false);
     }
+    
     fetchUser();
     
-    // Listen for storage changes to update user state across tabs
-    const handleStorageChange = () => fetchUser();
-    window.addEventListener('storage', handleStorageChange);
+    // This is a custom event that can be dispatched after login/logout to trigger a refetch
+    const handleAuthChange = () => {
+        setLoading(true);
+        fetchUser();
+    };
+
+    window.addEventListener('auth-change', handleAuthChange);
+
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('auth-change', handleAuthChange);
     };
   }, []);
+
+  const renderUserAuth = () => {
+    if (loading) {
+      return <Skeleton className="h-8 w-16" />;
+    }
+    if (user) {
+      return <UserNav user={user} />;
+    }
+    return (
+      <Button asChild variant="ghost" size="sm">
+        <Link href="/login">Login</Link>
+      </Button>
+    );
+  };
 
 
   return (
@@ -133,15 +154,7 @@ export function Header() {
             <span className="sr-only">Search</span>
           </Button>
           
-          {!loading && (
-            user ? (
-              <UserNav user={user} />
-            ) : (
-              <Button asChild variant="ghost" size="sm">
-                  <Link href="/login">Login</Link>
-              </Button>
-            )
-          )}
+          {renderUserAuth()}
 
           <Link href="/wishlist">
             <Button variant="ghost" size="icon" className="relative">
