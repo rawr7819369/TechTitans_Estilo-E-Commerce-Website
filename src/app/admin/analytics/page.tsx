@@ -13,7 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import Link from 'next/link';
-import { getLowStockProducts } from '@/lib/products';
+import { getLowStockProducts, getProducts } from '@/lib/products';
+import { getAllOrders } from '@/lib/orders';
+import { getAllUsers } from '@/lib/users';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { seedDatabaseAction } from '@/app/actions';
@@ -51,25 +53,24 @@ export default function AdminAnalyticsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [ordersSnapshot, productsSnapshot, usersSnapshot, lowStockSnapshot] = await Promise.all([
-          getDocs(collection(db, "orders")),
-          getDocs(collection(db, "products")),
-          getDocs(query(collection(db, "users"), orderBy("createdAt", "desc"), limit(5))),
+        const [orders, products, customers, lowStockSnapshot] = await Promise.all([
+          getAllOrders(),
+          getProducts(),
+          getAllUsers(),
           getLowStockProducts(10),
         ]);
+        
+        const recentCustomers = customers.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0,5);
 
-        const orders = ordersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
-        const products = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        const customers = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-        setRecentCustomers(customers);
+        setRecentCustomers(recentCustomers);
         setLowStockProducts(lowStockSnapshot);
-        setDbProductCount(productsSnapshot.size);
+        setDbProductCount(products.length);
 
         // Process overall stats
         const totalRevenue = orders.reduce((acc, order) => acc + order.total, 0);
         const totalSales = orders.length;
         const totalProducts = products.length;
-        const totalCustomers = usersSnapshot.size;
+        const totalCustomers = customers.length;
         setStats({ totalRevenue, totalSales, totalProducts, totalCustomers });
 
         // Process monthly sales
