@@ -68,7 +68,7 @@
 
 ### 5. User Management
 - [x] Manage customer accounts (view, edit, suspend).
-- [ ] Manage admin accounts (view, add, edit, delete).
+- [x] Manage admin accounts (view, add, edit, delete).
 
 ### 6. Sales & Analytics Reports
 - [x] Access sales data and revenue.
