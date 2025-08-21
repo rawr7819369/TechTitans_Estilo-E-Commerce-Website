@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -17,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { XIcon } from 'lucide-react';
+import { XIcon, PackageSearch } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import { useRouter, usePathname } from 'next/navigation';
 import { getProducts } from '@/lib/products';
@@ -237,22 +238,25 @@ function ProductsContent() {
             
             <Separator className="mb-8" />
             
-            {loading ? (
-                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
-                    {Array.from({length: 6}).map((_, i) => <ProductCardSkeleton key={i} />)}
-                </div>
-            ) : filteredAndSortedProducts.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
-                {filteredAndSortedProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                ))}
-                </div>
-            ) : (
-                <div className="text-center py-16">
-                    <h3 className="text-xl font-semibold">No Products Found</h3>
-                    <p className="text-muted-foreground mt-2">Try adjusting your filters or seeding the database from the admin dashboard.</p>
-                </div>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
+                {loading ? (
+                    Array.from({length: 6}).map((_, i) => <ProductCardSkeleton key={i} />)
+                ) : filteredAndSortedProducts.length > 0 ? (
+                    filteredAndSortedProducts.map((product) => (
+                        <ProductCard key={product.id} product={product} />
+                    ))
+                ) : (
+                    <div className="text-center py-16 border-2 border-dashed rounded-lg col-span-full">
+                        <PackageSearch className="mx-auto h-16 w-16 text-muted-foreground" />
+                        <h2 className="mt-6 text-xl font-semibold">No Products Found</h2>
+                        <p className="mt-2 text-muted-foreground">Try adjusting your filters or seeding the database.</p>
+                        <Button onClick={resetFilters} variant="outline" className="mt-6">
+                            <XIcon className="mr-2 h-4 w-4" />
+                            Reset All Filters
+                        </Button>
+                    </div>
+                )}
+            </div>
           </main>
         </div>
       </div>
