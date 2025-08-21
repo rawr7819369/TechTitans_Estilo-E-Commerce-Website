@@ -6,6 +6,8 @@ import { Footer } from '@/components/layout/footer';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/hooks/use-cart';
 import { WishlistProvider } from '@/hooks/use-wishlist';
+import { AuthProvider } from '@/hooks/use-auth';
+import { getCurrentUser } from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'ESTILO | Modern Filipino Clothing',
@@ -13,11 +15,13 @@ export const metadata: Metadata = {
     'ESTILO offers modern, minimal, and lifestyle-ready Filipino clothing. Discover our collection of elegant apparel.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getCurrentUser();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -33,16 +37,18 @@ export default function RootLayout({
           'font-body bg-background text-foreground antialiased'
         )}
       >
-        <WishlistProvider>
-            <CartProvider>
-                <div className="flex min-h-screen flex-col">
-                <Header />
-                <main className="flex-grow">{children}</main>
-                <Footer />
-                </div>
-                <Toaster />
-            </CartProvider>
-        </WishlistProvider>
+        <AuthProvider initialUser={user}>
+          <WishlistProvider>
+              <CartProvider>
+                  <div className="flex min-h-screen flex-col">
+                  <Header />
+                  <main className="flex-grow">{children}</main>
+                  <Footer />
+                  </div>
+                  <Toaster />
+              </CartProvider>
+          </WishlistProvider>
+        </AuthProvider>
       </body>
     </html>
   );

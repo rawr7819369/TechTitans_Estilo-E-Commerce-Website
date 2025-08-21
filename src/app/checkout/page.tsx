@@ -28,10 +28,10 @@ import { CreditCard, Lock, Truck, DollarSign } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useEffect, useState } from 'react';
 import { createOrder } from '@/lib/orders';
-import { getCurrentUser } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import type { User } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const shippingSchema = z.object({
@@ -79,8 +79,7 @@ const checkoutSchema = shippingSchema.merge(paymentSchema);
 
 export default function CheckoutPage() {
   const { cart, cartTotal, clearCart } = useCart();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading } = useAuth();
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -95,24 +94,20 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
-    const checkUser = async () => {
-        const currentUser = await getCurrentUser();
-        if (!currentUser) {
-            router.push('/login?redirect=/checkout');
-        } else {
-            setUser(currentUser);
-            // Pre-fill name if available
-            methods.setValue('name', currentUser.name);
-        }
-        setLoading(false);
+    if (!loading && !user) {
+        router.push('/login?redirect=/checkout');
     }
-    checkUser();
-  }, [router, methods]);
+    if (user) {
+        // Pre-fill name if available
+        methods.setValue('name', user.name);
+    }
+  }, [user, loading, router, methods]);
 
 
   const onSubmit = async (data: z.infer<typeof checkoutSchema>) => {
     setIsSubmitting(true);
     try {
+        if (!user) throw new Error("User not authenticated");
         const orderId = await createOrder(cart, cartTotal, data, user);
         
         toast({
@@ -140,6 +135,37 @@ export default function CheckoutPage() {
       <div className="container mx-auto text-center py-20">
         <h1 className="text-2xl font-bold">Loading...</h1>
         <p className="text-muted-foreground mt-2">Please wait while we prepare the checkout.</p>
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mt-8 max-w-6xl mx-auto">
+            <div className="space-y-8">
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-1/2" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-1/2" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-24 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+            <div>
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-6 w-1/2" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-48 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
       </div>
     );
   }

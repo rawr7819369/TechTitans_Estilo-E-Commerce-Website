@@ -31,7 +31,9 @@ export async function loginAction(
   const result = await signIn(email, password);
 
   if (result.success) {
-    revalidatePath('/'); // Re-fetches data for the root layout, updating the header
+    // Redirect is handled by the signIn function via cookies,
+    // but revalidation helps ensure data is fresh.
+    revalidatePath('/', 'layout');
     redirect(result.user?.role === 'admin' ? '/admin' : '/');
   }
 
@@ -40,7 +42,7 @@ export async function loginAction(
 
 export async function logoutAction() {
   await signOut();
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
 }
 
 

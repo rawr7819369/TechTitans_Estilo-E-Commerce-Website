@@ -30,13 +30,13 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { getCurrentUser, signOut } from "@/lib/auth";
-import { useEffect, useState } from "react";
+import { signOut } from "@/lib/auth";
 import type { User } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertTriangle } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminLayout({
   children,
@@ -44,18 +44,8 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-      setLoading(false);
-    };
-    fetchUser();
-  }, []);
-
+  const { user, loading } = useAuth();
+  
   if (loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -83,6 +73,9 @@ export default function AdminLayout({
           <CardContent>
             <Button asChild>
                 <Link href="/">Return to Homepage</Link>
+            </Button>
+             <Button asChild variant="secondary" className="ml-2">
+                <Link href="/login">Login as Admin</Link>
             </Button>
           </CardContent>
         </Card>
@@ -172,9 +165,11 @@ export default function AdminLayout({
                     <p className="text-sm font-semibold truncate">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => signOut()}>
-                    <LogOut className="h-5 w-5" />
-                </Button>
+                <form action={logoutAction}>
+                    <Button variant="ghost" size="icon" type="submit">
+                        <LogOut className="h-5 w-5" />
+                    </Button>
+                </form>
             </div>
         </SidebarFooter>
       </Sidebar>

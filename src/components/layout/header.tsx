@@ -20,13 +20,11 @@ import {
   User,
   LogOut,
 } from 'lucide-react';
-import { getCurrentUser } from '@/lib/auth';
-import { useEffect, useState } from 'react';
-import type { User as UserType } from '@/lib/types';
 import { useCart } from '@/hooks/use-cart';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { logoutAction } from '@/app/actions';
 import { Skeleton } from '../ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
 
 
 const navLinks = [
@@ -37,7 +35,7 @@ const navLinks = [
   { name: "Contact", href: "/contact" },
 ];
 
-function UserNav({ user }: { user: UserType }) {
+function UserNav({ user }: { user: import('@/lib/types').User }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -84,26 +82,9 @@ function UserNav({ user }: { user: UserType }) {
 }
 
 export function Header() {
-  const [user, setUser] = useState<UserType | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading } = useAuth();
   const { cart } = useCart();
   const { wishlist } = useWishlist();
-
-  useEffect(() => {
-    async function fetchUser() {
-        try {
-            const currentUser = await getCurrentUser();
-            setUser(currentUser);
-        } catch (error) {
-            console.error("Failed to fetch user:", error);
-            setUser(null);
-        } finally {
-            setLoading(false);
-        }
-    }
-    
-    fetchUser();
-  }, []);
 
   const renderUserAuth = () => {
     if (loading) {

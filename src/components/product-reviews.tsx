@@ -6,7 +6,7 @@ import { useFormStatus } from 'react-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import type { Review } from '@/lib/types';
+import type { Review, User } from '@/lib/types';
 import { StarRating } from './star-rating';
 import { formatDistanceToNow } from 'date-fns';
 import { Frown, Meh, Send, Smile } from 'lucide-react';
@@ -14,7 +14,7 @@ import { submitReviewAction, type ReviewFormState } from '@/app/actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { getCurrentUser } from '@/lib/auth';
+import { useAuth } from '@/hooks/use-auth';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -40,7 +40,7 @@ const SentimentIcon = ({ label }: { label: string }) => {
 export function ProductReviews({ productId, initialReviews }: { productId: string; initialReviews: Review[] }) {
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [rating, setRating] = useState(0);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const { user } = useAuth();
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 
@@ -48,14 +48,6 @@ export function ProductReviews({ productId, initialReviews }: { productId: strin
   const submitReviewWithId = submitReviewAction.bind(null, productId);
   const [state, formAction] = useActionState(submitReviewWithId, initialState);
   
-   useEffect(() => {
-        const checkLoginStatus = async () => {
-            const user = await getCurrentUser();
-            setIsLoggedIn(!!user);
-        };
-        checkLoginStatus();
-    }, []);
-
   useEffect(() => {
     if (state.success && state.newReview) {
       setReviews(prev => [state.newReview!, ...prev]);
@@ -85,7 +77,7 @@ export function ProductReviews({ productId, initialReviews }: { productId: strin
               <CardTitle>Leave a Review</CardTitle>
               <CardDescription>Share your thoughts about this product.</CardDescription>
             </CardHeader>
-            {isLoggedIn ? (
+            {user ? (
                 <form ref={formRef} action={formAction}>
                 <CardContent className="space-y-4">
                     <div>

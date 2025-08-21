@@ -4,8 +4,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import type { Order, User } from '@/lib/types';
-import { getCurrentUser } from '@/lib/auth';
+import type { Order } from '@/lib/types';
 import { getOrdersForUser } from '@/lib/orders';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,26 +26,29 @@ import { Badge } from '@/components/ui/badge';
 import { FileText, Package, Truck } from 'lucide-react';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, loading } = useAuth();
+
+  // Renaming `loading` from useAuth to `authLoading` to avoid conflict
+  const [ordersLoading, setOrdersLoading] = useState(true);
 
   useEffect(() => {
     async function fetchUserData() {
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-      if (currentUser) {
-        const userOrders = await getOrdersForUser(currentUser.id);
+      if (user) {
+        const userOrders = await getOrdersForUser(user.id);
         setOrders(userOrders);
       }
-      setLoading(false);
+      setOrdersLoading(false);
     }
-    fetchUserData();
-  }, []);
+    if (!loading) {
+      fetchUserData();
+    }
+  }, [user, loading]);
   
-  if (loading) {
+  if (loading || ordersLoading) {
       return (
         <div className="container mx-auto max-w-4xl px-4 py-12">
             <Skeleton className="h-8 w-1/3 mb-2" />
